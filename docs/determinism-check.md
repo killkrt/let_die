@@ -22,6 +22,8 @@ To try the page before publishing, run `npm run build && npm run preview -- --ho
 
 `.github/workflows/publish.yml` tests, builds and publishes the site on every push to `main`. It needs one setting, made once: in the GitHub repository, **Settings → Pages → Source: GitHub Actions**.
 
+If a push starts no run, as happened with the very first one, start it by hand: **Actions → Publish to GitHub Pages → Run workflow**, on `main`.
+
 ## Changing the reference
 
 The hash changes when the proof scene, the step size or the Jolt build changes. If that was the intention:
