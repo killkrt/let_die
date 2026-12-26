@@ -29,3 +29,9 @@ Read the milestone spec (sections "Physics and determinism", "Testing Decisions"
 - Still open: publishing to GitHub Pages, then the owner check on an iPhone, an Android phone and a desktop browser. See `docs/determinism-check.md`.
 
 **2026-12-27, agent.** Published at <https://killkrt.github.io/let_die/check/>. The first run had to be started by hand; pushes to `main` had not triggered one. The tests also pass on GitHub's `ubuntu-latest` runner, so the reference hash is reproduced there too. Still open: the owner check on the three devices.
+
+**Owner check**, on the published page, reference hash `7fa6815ad677d8a8`:
+
+| Device | System | Browser | Result |
+| --- | --- | --- | --- |
+| iPhone 17 | iOS 27.3.1 | DuckDuckGo (app version not recorded) | Match |
