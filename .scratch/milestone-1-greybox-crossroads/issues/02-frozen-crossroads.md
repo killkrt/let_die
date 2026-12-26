@@ -17,11 +17,11 @@ Read the milestone spec (sections "Shape", "Scenario 1: the crossroads", "Intera
 - [x] On a phone the game fills the screen in landscape; in portrait a rotate-device icon replaces it.
 - [x] No text and no markers appear on the scene.
 - [x] An automated test at the Attempt core shows that advancing real time with no Gesture leaves every pose untouched.
-- [ ] The game is published to GitHub Pages alongside the check page.
+- [x] The game is published to GitHub Pages alongside the check page.
 
 ## Comments
 
-**2026-12-27, agent.** Implemented on `milestone-1-greybox-crossroads`; not published yet.
+**2026-12-27, agent.** Implemented on `milestone-1-greybox-crossroads`.
 
 - Checked in desktop Chrome (mouse, wheel, emulated touch, emulated portrait phone) and WebKit (opening screen only). Not tried on a real phone.
 - 40,000 random camera moves on the frozen scene never came closer than 3 m to a person or 0.6 m to the ground.
@@ -29,3 +29,5 @@ Read the milestone spec (sections "Shape", "Scenario 1: the crossroads", "Intera
 - The street beyond the junction is shifted sideways, so the truck's straight line ends on the far corner where the table is.
 - The core does not load Jolt yet: nothing moves in Stillness. Ticket 03 brings it in, with masses and the authored motion of people.
 - Of the tuning values only the time rates are in the Scenario so far. Harm thresholds come with ticket 04 and Rating weights with ticket 06.
+
+**2026-12-27, agent.** Published at <https://killkrt.github.io/let_die/>, approved by the owner. Still open: the owner tries it on a real phone (one-finger orbit, pinch, rotate-device icon).
