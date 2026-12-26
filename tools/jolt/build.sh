@@ -9,9 +9,8 @@ EMSDK_IMAGE="emscripten/emsdk@sha256:fb7864e398acfda863dfcea78b8bc8adad359fa60c6
 JOLT_JS_COMMIT="4a180925b90660a19b75ae576bd8abca6673bf71"
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
-out_dir="${1:-$repo_root/vendor/jolt}"
+out_dir="$repo_root/vendor/jolt"
 mkdir -p "$out_dir"
-out_dir="$(cd "$out_dir" && pwd)"
 
 docker run --rm -i \
 	-e JOLT_JS_COMMIT="$JOLT_JS_COMMIT" \

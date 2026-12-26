@@ -1,5 +1,6 @@
 import type Jolt from "../../vendor/jolt/jolt-physics";
 import { type JoltModule, loadJolt } from "../physics/jolt";
+import { createBox, type Vector } from "../physics/shapes";
 import { hashPhysicsState } from "../physics/state-hash";
 import { createMannequin, type MannequinReport } from "./mannequin";
 
@@ -10,12 +11,9 @@ const LAYER_STATIC = 0;
 const LAYER_MOVING = 1;
 const LAYER_COUNT = 2;
 
-type Vector = readonly [x: number, y: number, z: number];
-
 export interface ProofResult {
 	/** Hash of the saved physics state after the last step. */
 	readonly hash: string;
-	readonly steps: number;
 	/** Shows that the scene did what it is meant to do; not part of the hash. */
 	readonly mannequin: MannequinReport;
 }
@@ -39,7 +37,7 @@ export async function runProofScene(): Promise<ProofResult> {
 	});
 
 	const mannequin = createMannequin(jolt, system, { feet: [5, 0, 0], layer: LAYER_MOVING });
-	addBody(jolt, system, box(jolt, [0.6, 0.35, 0.5]), {
+	addBody(jolt, system, createBox(jolt, [0.6, 0.35, 0.5]), {
 		position: [5.1, 0.6, -5],
 		velocity: [0, 0, 10],
 	});
@@ -50,7 +48,6 @@ export async function runProofScene(): Promise<ProofResult> {
 
 	const result: ProofResult = {
 		hash: hashPhysicsState(jolt, system),
-		steps: STEP_COUNT,
 		mannequin: mannequin.report(),
 	};
 
@@ -87,23 +84,16 @@ function createPhysics(jolt: JoltModule): Jolt.JoltInterface {
 }
 
 function addGround(jolt: JoltModule, system: Jolt.PhysicsSystem): void {
-	addBody(jolt, system, box(jolt, [20, 0.5, 20]), { position: [0, -0.5, 0], fixed: true });
+	addBody(jolt, system, createBox(jolt, [20, 0.5, 20]), { position: [0, -0.5, 0], fixed: true });
 }
 
 function addCratePile(jolt: JoltModule, system: Jolt.PhysicsSystem): void {
 	const rows: readonly (readonly number[])[] = [[-1.1, 0, 1.1], [-0.55, 0.55], [0]];
 	rows.forEach((row, level) => {
 		for (const z of row) {
-			addBody(jolt, system, box(jolt, [0.5, 0.5, 0.5]), { position: [0, 0.5 + level, z] });
+			addBody(jolt, system, createBox(jolt, [0.5, 0.5, 0.5]), { position: [0, 0.5 + level, z] });
 		}
 	});
-}
-
-function box(jolt: JoltModule, halfExtent: Vector): Jolt.Shape {
-	const size = new jolt.Vec3(...halfExtent);
-	const shape = new jolt.BoxShape(size);
-	jolt.destroy(size);
-	return shape;
 }
 
 function addBody(
