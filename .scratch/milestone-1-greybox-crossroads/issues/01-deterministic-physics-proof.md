@@ -6,7 +6,7 @@ Read the milestone spec (sections "Physics and determinism", "Testing Decisions"
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [x] The project builds and runs with TypeScript, a web bundler and a test runner that can execute the physics WASM outside the browser.
 - [x] Jolt Physics is built from source by a documented, repeatable script with cross-platform determinism turned on; the built artifact is versioned in the repository so everyday work needs no native toolchain.
@@ -35,3 +35,7 @@ Read the milestone spec (sections "Physics and determinism", "Testing Decisions"
 | Device | System | Browser | Result |
 | --- | --- | --- | --- |
 | iPhone 17 | iOS 27.3.1 | DuckDuckGo (app version not recorded) | Match |
+| Mac (arm64) | macOS 27.3.1 | Firefox 162.0.2 | Match (browser named by the owner, result read by the agent on the same page) |
+| Android phone | | | Deferred by the owner on 2026-12-27 |
+
+The owner check stays open until an Android phone reports a match. The owner chose to leave Android out for now.
