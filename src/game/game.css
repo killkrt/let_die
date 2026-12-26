@@ -1,0 +1,49 @@
+html,
+body {
+	margin: 0;
+	overflow: hidden;
+	overscroll-behavior: none;
+	background: #cfd8e0;
+}
+
+#game,
+#rotate-device {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+#game {
+	/* Every touch is ours: no scrolling, page zoom, selection or long-press menu. */
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+}
+
+#rotate-device {
+	display: none;
+	box-sizing: border-box;
+	padding: 30%;
+	fill: none;
+	stroke: #3a424c;
+	stroke-width: 4;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+#rotate-device .before {
+	opacity: 0.35;
+}
+
+/* A phone held upright. */
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
+	#game {
+		display: none;
+	}
+
+	#rotate-device {
+		display: block;
+	}
+}

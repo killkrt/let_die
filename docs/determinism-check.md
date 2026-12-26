@@ -20,7 +20,7 @@ To try the page before publishing, run `npm run build && npm run preview -- --ho
 
 ## Publishing
 
-`.github/workflows/publish.yml` tests, builds and publishes the site on every push to `main`. It needs one setting, made once: in the GitHub repository, **Settings → Pages → Source: GitHub Actions**.
+`.github/workflows/publish.yml` tests, builds and publishes the site on every push to `main`: the game at <https://killkrt.github.io/let_die/> and the check page under `check/`. It needs one setting, made once: in the GitHub repository, **Settings → Pages → Source: GitHub Actions**.
 
 If a push starts no run, as happened with the very first one, start it by hand: **Actions → Publish to GitHub Pages → Run workflow**, on `main`.
 

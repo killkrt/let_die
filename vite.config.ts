@@ -5,7 +5,7 @@ export default defineConfig({
 	base: "./",
 	build: {
 		rolldownOptions: {
-			input: { check: "check/index.html" },
+			input: { game: "index.html", check: "check/index.html" },
 		},
 		// Jolt's WASM is embedded in its script, which alone is about 3 MB.
 		chunkSizeWarningLimit: 4000,

@@ -1,0 +1,97 @@
+import type { Posture } from "../people/postures";
+import type { Pose } from "../physics/pose";
+import type { Shape, Vector } from "../physics/shapes";
+
+/** What a thing is made of. The Scenario names it; whoever draws the Scenario decides how it looks. */
+export type Material =
+	| "asphalt"
+	| "pavement"
+	| "grass"
+	| "road paint"
+	| "truck"
+	| "car"
+	| "van"
+	| "barrier"
+	| "bin"
+	| "bicycle"
+	| "furniture"
+	| "rubber"
+	| "glass"
+	| "person";
+
+/** One shape of a body, placed relative to the body. */
+export interface BodyPart {
+	readonly shape: Shape;
+	readonly material: Material;
+	readonly pose: Pose;
+}
+
+/** A rigid thing in the Scenario, made of one or more shapes. */
+export interface SceneObject {
+	readonly id: string;
+	readonly parts: readonly BodyPart[];
+	readonly pose: Pose;
+}
+
+export interface Person {
+	readonly id: string;
+	/** A rule of the game, never shown: Endangered and Bystanders must look alike. */
+	readonly role: "Endangered" | "Bystander";
+	readonly posture: Posture;
+	/** The point on the ground below the person, who faces the pose's +z. */
+	readonly pose: Pose;
+}
+
+/** Paint on a surface: a flat rectangle in the pose's x and z. It is only drawn and is not a body. */
+export interface Marking {
+	readonly material: Material;
+	readonly size: readonly [x: number, z: number];
+	readonly pose: Pose;
+}
+
+/** Where the camera is as it orbits: angles in degrees, distance in metres. */
+export interface OrbitView {
+	/** Around the vertical: 0 looks towards -z, 90 looks towards -x. */
+	readonly azimuth: number;
+	/** Above the horizon. */
+	readonly elevation: number;
+	readonly distance: number;
+}
+
+export interface Range {
+	readonly min: number;
+	readonly max: number;
+}
+
+export interface CameraSettings {
+	/** The point the camera orbits around and looks at, until zooming in moves it. */
+	readonly target: Vector;
+	readonly openingView: OrbitView;
+	readonly limits: {
+		readonly elevation: Range;
+		readonly distance: Range;
+		/** How far zooming in can move the target, in metres. Zooming out brings it back. */
+		readonly targetShift: number;
+		/** The least distance, in metres, between the camera and any object or the ground. */
+		readonly objectClearance: number;
+		/** The least distance, in metres, between the camera and any person. */
+		readonly personClearance: number;
+	};
+}
+
+/** Every number meant to be changed by playtesting. Later rules add theirs here. */
+export interface Tuning {
+	/** Speed of time during Rush, relative to real speed. */
+	readonly rushRate: number;
+	/** Speed of time during Drift, as a fraction of `rushRate`. */
+	readonly driftFractionOfRush: number;
+}
+
+/** One self-contained level, described as data only. Distances are in metres, y is up. */
+export interface Scenario {
+	readonly objects: readonly SceneObject[];
+	readonly people: readonly Person[];
+	readonly markings: readonly Marking[];
+	readonly camera: CameraSettings;
+	readonly tuning: Tuning;
+}
