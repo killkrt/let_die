@@ -26,11 +26,26 @@ export interface BodyPart {
 	readonly pose: Pose;
 }
 
+/** A wheel that rolls freely, on an axle along the object's x. */
+export interface Wheel {
+	readonly centre: Vector;
+	readonly radius: number;
+	readonly halfWidth: number;
+}
+
 /** A rigid thing in the Scenario, made of one or more shapes. */
 export interface SceneObject {
 	readonly id: string;
 	readonly parts: readonly BodyPart[];
 	readonly pose: Pose;
+	/** Without it the object never moves, like the ground. With it the object stays put until something hits it. */
+	readonly movable?: { readonly mass: number; readonly rolling?: Rolling };
+}
+
+/** Makes an object a vehicle already on the move: it stands on its wheels and goes along its +z. */
+export interface Rolling {
+	readonly wheels: readonly Wheel[];
+	readonly speed: number;
 }
 
 export interface Person {
@@ -40,6 +55,8 @@ export interface Person {
 	readonly posture: Posture;
 	/** The point on the ground below the person, who faces the pose's +z. */
 	readonly pose: Pose;
+	/** Straight ahead, then they stop. Without it the person stays where they are. */
+	readonly walk?: { readonly speed: number; readonly distance: number };
 }
 
 /** Paint on a surface: a flat rectangle in the pose's x and z. It is only drawn and is not a body. */
@@ -85,9 +102,13 @@ export interface Tuning {
 	readonly rushRate: number;
 	/** Speed of time during Drift, as a fraction of `rushRate`. */
 	readonly driftFractionOfRush: number;
+	/** How far a pointer must move to count as a Gesture, in CSS pixels. Less is a tremble. */
+	readonly gestureThreshold: number;
+	/** How long a Gesture lasts after the last movement, in real seconds, so that a slow drag does not flicker into Drift. */
+	readonly gestureGrace: number;
 }
 
-/** One self-contained level, described as data only. Distances are in metres, y is up. */
+/** One self-contained level, described as data only. Metres, seconds and kilograms; y is up. */
 export interface Scenario {
 	readonly objects: readonly SceneObject[];
 	readonly people: readonly Person[];

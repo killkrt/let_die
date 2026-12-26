@@ -25,7 +25,7 @@ import type { Body } from "../attempt/attempt";
 import type { Marking, Material } from "../attempt/scenario";
 import type { Pose } from "../physics/pose";
 import type { Shape } from "../physics/shapes";
-import type { Point } from "./camera-input";
+import type { Point } from "./gesture-sense";
 import type { Obstacle } from "./orbit-camera";
 
 const COLOURS: Record<Material, string> = {

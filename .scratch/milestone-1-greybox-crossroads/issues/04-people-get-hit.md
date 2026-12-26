@@ -21,3 +21,5 @@ Read the milestone spec (sections "People and Harm", "Outcome and Rating", "Scen
 - [ ] Owner check: struck mannequins look believable enough to judge the ragdoll approach; the judgement is recorded under this ticket's Comments.
 
 ## Comments
+
+**2026-12-27, agent (from ticket 03).** Nothing stops the truck yet. It crosses the far corner at about 15 m/s and, after about 8.6 s of game time, leaves the ground at z = 60 and falls for ever; the car does the same at x = -60 after about 10.5 s. The spec wants the truck to end up on the far corner, and "at rest after the truck has stopped" can never happen until something stops both.

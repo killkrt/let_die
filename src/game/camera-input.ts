@@ -1,7 +1,5 @@
-export interface Point {
-	readonly x: number;
-	readonly y: number;
-}
+import { gap, type GestureSense, type Point, type Tracker } from "./gesture-sense";
+import type { Presence } from "./presence";
 
 export interface CameraInput {
 	/** One finger or the mouse dragged, as fractions of the element's height. */
@@ -18,26 +16,33 @@ const WHEEL_ZOOM_PER_PIXEL = 0.0015;
 const TRACKPAD_PINCH_ZOOM_PER_PIXEL = 0.01;
 const PIXELS_PER_WHEEL_LINE = 16;
 
-/** Turns touch and mouse events on an element into camera moves. */
-export function listenForCameraInput(element: HTMLElement, { onDrag, onZoom }: CameraInput): void {
-	const pointers = new Map<number, Point>();
+/**
+ * Turns touch and mouse events on an element into camera moves. The camera only ever moves as part of a
+ * Gesture, and never while the player is away and time is frozen.
+ */
+export function listenForCameraInput(
+	element: HTMLElement,
+	{ gesture, presence }: { gesture: GestureSense; presence: Presence },
+	{ onDrag, onZoom }: CameraInput,
+): void {
+	const pointers = new Map<number, Tracker>();
 
 	element.addEventListener("pointerdown", (event) => {
 		element.setPointerCapture(event.pointerId);
-		pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+		pointers.set(event.pointerId, gesture.track({ x: event.clientX, y: event.clientY }));
 	});
 
 	element.addEventListener("pointermove", (event) => {
-		const from = pointers.get(event.pointerId);
-		if (!from) return;
+		if (!presence.isHere) return;
 		const to = { x: event.clientX, y: event.clientY };
-		pointers.set(event.pointerId, to);
+		const from = pointers.get(event.pointerId)?.follow(to);
+		if (!from) return;
 
 		if (pointers.size === 1) {
 			onDrag((to.x - from.x) / element.clientHeight, (to.y - from.y) / element.clientHeight);
 		} else if (pointers.size === 2) {
-			const other = [...pointers].find(([id]) => id !== event.pointerId)?.[1];
-			if (other) onZoom(gap(from, other) / gap(to, other), { x: (to.x + other.x) / 2, y: (to.y + other.y) / 2 });
+			const other = [...pointers].find(([id]) => id !== event.pointerId)?.[1].at;
+			if (other) onZoom(pinchGap(from, other) / pinchGap(to, other), { x: (to.x + other.x) / 2, y: (to.y + other.y) / 2 });
 		}
 	});
 
@@ -45,13 +50,18 @@ export function listenForCameraInput(element: HTMLElement, { onDrag, onZoom }: C
 		element.addEventListener(end, (event) => pointers.delete(event.pointerId));
 	}
 
+	let turned = 0;
+	const wheel = gesture.track({ x: 0, y: turned });
 	element.addEventListener(
 		"wheel",
 		(event) => {
 			event.preventDefault();
-			const pixels = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? event.deltaY : event.deltaY * PIXELS_PER_WHEEL_LINE;
+			if (!presence.isHere) return;
+			turned += event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? event.deltaY : event.deltaY * PIXELS_PER_WHEEL_LINE;
+			const from = wheel.follow({ x: 0, y: turned });
+			if (!from) return;
 			const zoomPerPixel = event.ctrlKey ? TRACKPAD_PINCH_ZOOM_PER_PIXEL : WHEEL_ZOOM_PER_PIXEL;
-			onZoom(Math.exp(pixels * zoomPerPixel), { x: event.clientX, y: event.clientY });
+			onZoom(Math.exp((turned - from.y) * zoomPerPixel), { x: event.clientX, y: event.clientY });
 		},
 		{ passive: false },
 	);
@@ -60,6 +70,6 @@ export function listenForCameraInput(element: HTMLElement, { onDrag, onZoom }: C
 }
 
 /** Never 0, so that it can be divided by. */
-function gap(a: Point, b: Point): number {
-	return Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1);
+function pinchGap(a: Point, b: Point): number {
+	return Math.max(gap(a, b), 1);
 }

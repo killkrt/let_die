@@ -1,15 +1,12 @@
 import type Jolt from "../../vendor/jolt/jolt-physics";
 import { type JoltModule, loadJolt } from "../physics/jolt";
-import { createBox, type Vector } from "../physics/shapes";
+import { box, createShape, type Vector } from "../physics/shapes";
 import { hashPhysicsState } from "../physics/state-hash";
+import { createPhysics, LAYER_MOVING, LAYER_STATIC } from "../physics/world";
 import { createMannequin, type MannequinReport } from "./mannequin";
 
 const STEPS_PER_SECOND = 120;
 const STEP_COUNT = 5 * STEPS_PER_SECOND;
-
-const LAYER_STATIC = 0;
-const LAYER_MOVING = 1;
-const LAYER_COUNT = 2;
 
 export interface ProofResult {
 	/** Hash of the saved physics state after the last step. */
@@ -37,7 +34,7 @@ export async function runProofScene(): Promise<ProofResult> {
 	});
 
 	const mannequin = createMannequin(jolt, system, { feet: [5, 0, 0], layer: LAYER_MOVING });
-	addBody(jolt, system, createBox(jolt, [0.6, 0.35, 0.5]), {
+	addBody(jolt, system, createShape(jolt, box(0.6, 0.35, 0.5)), {
 		position: [5.1, 0.6, -5],
 		velocity: [0, 0, 10],
 	});
@@ -56,42 +53,15 @@ export async function runProofScene(): Promise<ProofResult> {
 	return result;
 }
 
-function createPhysics(jolt: JoltModule): Jolt.JoltInterface {
-	const layerPairs = new jolt.ObjectLayerPairFilterTable(LAYER_COUNT);
-	layerPairs.EnableCollision(LAYER_STATIC, LAYER_MOVING);
-	layerPairs.EnableCollision(LAYER_MOVING, LAYER_MOVING);
-
-	const broadPhaseLayers = new jolt.BroadPhaseLayerInterfaceTable(LAYER_COUNT, LAYER_COUNT);
-	for (const layer of [LAYER_STATIC, LAYER_MOVING]) {
-		const broadPhaseLayer = new jolt.BroadPhaseLayer(layer);
-		broadPhaseLayers.MapObjectToBroadPhaseLayer(layer, broadPhaseLayer);
-		jolt.destroy(broadPhaseLayer);
-	}
-
-	const settings = new jolt.JoltSettings();
-	settings.mObjectLayerPairFilter = layerPairs;
-	settings.mBroadPhaseLayerInterface = broadPhaseLayers;
-	settings.mObjectVsBroadPhaseLayerFilter = new jolt.ObjectVsBroadPhaseLayerFilterTable(
-		broadPhaseLayers,
-		LAYER_COUNT,
-		layerPairs,
-		LAYER_COUNT,
-	);
-	// JoltInterface takes ownership of the layer filters and frees them with itself.
-	const physics = new jolt.JoltInterface(settings);
-	jolt.destroy(settings);
-	return physics;
-}
-
 function addGround(jolt: JoltModule, system: Jolt.PhysicsSystem): void {
-	addBody(jolt, system, createBox(jolt, [20, 0.5, 20]), { position: [0, -0.5, 0], fixed: true });
+	addBody(jolt, system, createShape(jolt, box(20, 0.5, 20)), { position: [0, -0.5, 0], fixed: true });
 }
 
 function addCratePile(jolt: JoltModule, system: Jolt.PhysicsSystem): void {
 	const rows: readonly (readonly number[])[] = [[-1.1, 0, 1.1], [-0.55, 0.55], [0]];
 	rows.forEach((row, level) => {
 		for (const z of row) {
-			addBody(jolt, system, createBox(jolt, [0.5, 0.5, 0.5]), { position: [0, 0.5 + level, z] });
+			addBody(jolt, system, createShape(jolt, box(0.5, 0.5, 0.5)), { position: [0, 0.5 + level, z] });
 		}
 	});
 }

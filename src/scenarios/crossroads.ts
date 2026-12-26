@@ -1,4 +1,5 @@
-import type { BodyPart, Marking, Material, Person, SceneObject, Scenario } from "../attempt/scenario";
+import type { BodyPart, Marking, Material, Person, SceneObject, Scenario, Wheel } from "../attempt/scenario";
+import { AXLE, wheelPart } from "../attempt/wheels";
 import { placeIn, type Pose, type Rotation, SQRT_HALF, UNROTATED } from "../physics/pose";
 import { box, cylinder, type Shape, type Vector } from "../physics/shapes";
 
@@ -24,8 +25,6 @@ const at = (x: number, y: number, z: number, rotation: Rotation = UNROTATED): Po
 
 const FACING_PLUS_X: Rotation = [0, SQRT_HALF, 0, SQRT_HALF];
 const FACING_MINUS_X: Rotation = [0, -SQRT_HALF, 0, SQRT_HALF];
-/** Lays a cylinder along x, as the wheel of something that faces z. */
-const AXLE: Rotation = [0, 0, SQRT_HALF, SQRT_HALF];
 
 // The slope climbs 11 m over 60 m of ground, which makes exactly 61 m of street.
 const SLOPE_FOOT_Z = -16;
@@ -51,10 +50,13 @@ const part = (material: Material, shape: Shape, position: Vector, rotation: Rota
 	pose: { position, rotation },
 });
 
-const wheels = (radius: number, halfWidth: number, axles: readonly number[], halfThickness = 0.12): BodyPart[] =>
-	axles.flatMap((z) =>
-		[-halfWidth, halfWidth].map((x) => part("rubber", cylinder(halfThickness, radius), [x, radius, z], AXLE)),
-	);
+/** Pairs of wheels standing on the ground, `apart` metres either side of the middle, one pair at each z. */
+const wheels = (radius: number, halfWidth: number, apart: number, axles: readonly number[]): Wheel[] =>
+	axles.flatMap((z) => [-apart, apart].map((x): Wheel => ({ centre: [x, radius, z], radius, halfWidth })));
+
+/** Wheels that do not turn, for things that stand still. */
+const lockedWheels = (...sizes: Parameters<typeof wheels>): BodyPart[] =>
+	wheels(...sizes).map(wheelPart);
 
 /** A solid block given by its corners, for the ground. */
 function block(id: string, material: Material, min: Vector, max: Vector): SceneObject {
@@ -94,9 +96,9 @@ const truck: SceneObject = {
 		part("truck", box(1.25, 1.25, 2.8), [0, 2.3, -1.1]),
 		part("truck", box(1.2, 1, 0.9), [0, 1.9, 2.95]),
 		part("glass", box(1.05, 0.38, 0.03), [0, 2.35, 3.86]),
-		...wheels(0.5, 1.1, [-2.7, -1.5, 2.8], 0.15),
 	],
 	pose: onSlope(-2, 50),
+	movable: { mass: 12000, rolling: { wheels: wheels(0.5, 0.15, 1.1, [-2.7, -1.5, 2.8]), speed: 10 } },
 };
 
 const car: SceneObject = {
@@ -105,9 +107,9 @@ const car: SceneObject = {
 		part("car", box(0.9, 0.32, 2.1), [0, 0.62, 0]),
 		part("glass", box(0.76, 0.26, 1.05), [0, 1.2, -0.25]),
 		part("car", box(0.78, 0.03, 0.95), [0, 1.48, -0.25]),
-		...wheels(0.33, 0.82, [-1.3, 1.3]),
 	],
 	pose: at(24, 0, -1.6, FACING_MINUS_X),
+	movable: { mass: 1200, rolling: { wheels: wheels(0.33, 0.12, 0.82, [-1.3, 1.3]), speed: 8 } },
 };
 
 const van: SceneObject = {
@@ -116,9 +118,10 @@ const van: SceneObject = {
 		part("van", box(0.98, 0.85, 1.9), [0, 1.25, -0.6]),
 		part("van", box(0.95, 0.45, 0.6), [0, 0.85, 1.9]),
 		part("glass", box(0.9, 0.36, 0.25), [0, 1.66, 1.5]),
-		...wheels(0.36, 0.88, [-1.6, 1.6]),
+		...lockedWheels(0.36, 0.12, 0.88, [-1.6, 1.6]),
 	],
 	pose: at(-14, 0, -3.9, FACING_MINUS_X),
+	movable: { mass: 2000 },
 };
 
 const CYCLIST = at(-7, 0, 3.6, FACING_PLUS_X);
@@ -135,6 +138,7 @@ const bicycle: SceneObject = {
 		part("rubber", box(0.07, 0.03, 0.12), [0, 0.87, -0.25]),
 	],
 	pose: CYCLIST,
+	movable: { mass: 12 },
 };
 
 const barrier: SceneObject = {
@@ -144,6 +148,7 @@ const barrier: SceneObject = {
 		part("barrier", box(1.5, 0.4, 0.15), [0, 0.7, 0]),
 	],
 	pose: at(2.2, 0, -13),
+	movable: { mass: 2500 },
 };
 
 const bins = [-7.2, -8, -8.8].map(
@@ -152,9 +157,10 @@ const bins = [-7.2, -8, -8.8].map(
 		parts: [
 			part("bin", box(0.29, 0.42, 0.34), [0, 0.56, 0]),
 			part("bin", box(0.31, 0.03, 0.38), [0, 1.01, 0.02]),
-			...wheels(0.12, 0.27, [-0.3], 0.03),
+			...lockedWheels(0.12, 0.03, 0.27, [-0.3]),
 		],
 		pose: at(x, KERB, -6),
+		movable: { mass: 15 },
 	}),
 );
 
@@ -166,6 +172,7 @@ const table: SceneObject = {
 		part("furniture", cylinder(0.0125, 0.25), [0, 0.0125, 0]),
 	],
 	pose: at(-2.25, KERB, 8.5),
+	movable: { mass: 20 },
 };
 
 const chair = (id: string, pose: Pose): SceneObject => ({
@@ -175,17 +182,31 @@ const chair = (id: string, pose: Pose): SceneObject => ({
 		part("furniture", box(0.21, 0.25, 0.03), [0, 0.7, -0.18]),
 	],
 	pose,
+	movable: { mass: 5 },
 });
 
 const DINER = at(-2.9, KERB, 8.5, FACING_PLUS_X);
 
 const people: Person[] = [
-	{ id: "pedestrian", role: "Endangered", posture: "standing", pose: at(-1.4, 0, -8.5, FACING_MINUS_X) },
+	{
+		id: "pedestrian",
+		role: "Endangered",
+		posture: "standing",
+		pose: at(-0.9, 0, -8.5, FACING_MINUS_X),
+		// Slow enough to still be in front of the truck when it gets there; ends at the kerb.
+		walk: { speed: 0.5, distance: 2.7 },
+	},
 	{ id: "diner", role: "Endangered", posture: "seated", pose: DINER },
 	{ id: "waiting at the kerb", role: "Bystander", posture: "standing", pose: at(-4.8, KERB, -8.5, FACING_PLUS_X) },
 	{ id: "cyclist", role: "Bystander", posture: "standing", pose: CYCLIST },
 	{ id: "by the van", role: "Bystander", posture: "standing", pose: at(-11.2, KERB, -5.8) },
-	{ id: "walker", role: "Bystander", posture: "standing", pose: at(13, KERB, -6.5, FACING_PLUS_X) },
+	{
+		id: "walker",
+		role: "Bystander",
+		posture: "standing",
+		pose: at(13, KERB, -6.5, FACING_PLUS_X),
+		walk: { speed: 1.3, distance: 42 },
+	},
 ];
 
 const LINE_WIDTH = 0.15;
@@ -243,5 +264,5 @@ export const crossroads: Scenario = {
 			personClearance: 3,
 		},
 	},
-	tuning: { rushRate: 0.1, driftFractionOfRush: 0.5 },
+	tuning: { rushRate: 0.1, driftFractionOfRush: 0.5, gestureThreshold: 3, gestureGrace: 0.25 },
 };

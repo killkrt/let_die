@@ -36,6 +36,6 @@ If nothing of the sort was meant to change, the failing test has found a bug.
 
 ## Keeping the simulation deterministic
 
-- Feed it only literals and the results of `+ - * /` and `Math.sqrt`. `Math.sin`, `Math.cos`, `Math.pow` and similar may differ between browsers.
+- Feed it only literals and the results of `+ - * /`, `Math.sqrt`, `Math.min` and `Math.max`, which are exact everywhere. `Math.sin`, `Math.cos`, `Math.pow` and similar may differ between browsers.
 - Create bodies in a fixed order.
 - Never change the step size; run more or fewer steps instead.

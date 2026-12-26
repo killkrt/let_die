@@ -63,6 +63,11 @@ export class OrbitCamera {
 		this.#moveTo({ ...this.#view, distance }, target);
 	}
 
+	/** Rises over anything that has moved to where the camera is. */
+	riseClear(): void {
+		this.#moveTo(this.#view, this.#target);
+	}
+
 	#moveTo(wanted: OrbitView, target: Vector3): void {
 		const { limits } = this.#settings;
 		const view = {

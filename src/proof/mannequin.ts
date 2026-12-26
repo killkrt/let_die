@@ -1,7 +1,7 @@
 import type Jolt from "../../vendor/jolt/jolt-physics";
 import type { JoltModule } from "../physics/jolt";
-import { type Joint, MANNEQUIN_PARTS, type MannequinShape, type PartName } from "../people/mannequin-parts";
-import { createBox, type Vector } from "../physics/shapes";
+import { type Joint, MANNEQUIN_PARTS, type PartName } from "../people/mannequin-parts";
+import { createShape, type Vector } from "../physics/shapes";
 
 function partIndex(name: PartName): number {
 	return MANNEQUIN_PARTS.findIndex((part) => part.name === name);
@@ -75,17 +75,6 @@ export function createMannequin(
 			jolt.destroy(ragdoll);
 		},
 	};
-}
-
-function createShape(jolt: JoltModule, shape: MannequinShape): Jolt.Shape {
-	switch (shape.kind) {
-		case "box":
-			return createBox(jolt, shape.halfExtent);
-		case "sphere":
-			return new jolt.SphereShape(shape.radius);
-		case "capsule":
-			return new jolt.CapsuleShape(shape.halfHeight, shape.radius);
-	}
 }
 
 function createJoint(jolt: JoltModule, feet: Vector, joint: Joint): Jolt.TwoBodyConstraintSettings {
