@@ -1,0 +1,27 @@
+import { runProofScene } from "../proof/proof-scene";
+import { REFERENCE_HASH } from "../proof/reference";
+
+type State = "match" | "mismatch" | "error";
+
+function element(id: string): HTMLElement {
+	const found = document.getElementById(id);
+	if (!found) throw new Error(`The page has no #${id}`);
+	return found;
+}
+
+function show(state: State, verdict: string, deviceHash: string): void {
+	element("check").dataset.state = state;
+	element("verdict").textContent = verdict;
+	element("device-hash").textContent = deviceHash;
+}
+
+element("reference-hash").textContent = REFERENCE_HASH;
+element("browser").textContent = navigator.userAgent;
+
+try {
+	const { hash } = await runProofScene();
+	if (hash === REFERENCE_HASH) show("match", "✓ Match", hash);
+	else show("mismatch", "✗ Mismatch", hash);
+} catch (error) {
+	show("error", "Could not run", String(error));
+}

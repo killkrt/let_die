@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Des-Troy determinism check</title>
+		<link rel="stylesheet" href="/src/check/check.css" />
+	</head>
+	<body>
+		<main id="check" data-state="running">
+			<h1>Determinism check</h1>
+			<p id="verdict" role="status">Running…</p>
+			<dl>
+				<dt>This device</dt>
+				<dd id="device-hash">…</dd>
+				<dt>Reference</dt>
+				<dd id="reference-hash">…</dd>
+				<dt>Browser</dt>
+				<dd id="browser">…</dd>
+			</dl>
+		</main>
+		<script type="module" src="/src/check/main.ts"></script>
+	</body>
+</html>
