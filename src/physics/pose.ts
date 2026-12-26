@@ -9,8 +9,10 @@ export interface Pose {
 }
 
 export const UNROTATED: Rotation = [0, 0, 0, 1];
+/** The sine and cosine of 45 degrees: what a quarter turn is made of. */
+export const SQRT_HALF = Math.sqrt(0.5);
 
-// Poses feed the simulation, so this file may only use + - * / (see docs/determinism-check.md).
+// Poses feed the simulation, so this file may only use + - * / and Math.sqrt (see docs/determinism-check.md).
 
 /** Turns a pose given relative to a parent into one relative to whatever the parent's pose is relative to. */
 export function placeIn(parent: Pose, child: Pose): Pose {

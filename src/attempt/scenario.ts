@@ -70,8 +70,8 @@ export interface CameraSettings {
 	readonly limits: {
 		readonly elevation: Range;
 		readonly distance: Range;
-		/** How far zooming in can move the target, in metres. Zooming out brings it back. */
-		readonly targetShift: number;
+		/** The corners of the box that zooming in can move the target within. Zooming out brings it back. */
+		readonly targetArea: { readonly min: Vector; readonly max: Vector };
 		/** The least distance, in metres, between the camera and any object or the ground. */
 		readonly objectClearance: number;
 		/** The least distance, in metres, between the camera and any person. */

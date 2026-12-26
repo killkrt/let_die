@@ -18,7 +18,7 @@ const orbit = new OrbitCamera(camera, () => view.obstacles());
 
 listenForCameraInput(canvas, {
 	onDrag: (right, down) => orbit.orbit(-right * DEGREES_PER_SCREEN_HEIGHT, down * DEGREES_PER_SCREEN_HEIGHT),
-	onZoom: (factor, at) => orbit.zoom(factor, view.pointAtHeight(orbit.target.y, at) ?? orbit.target),
+	onZoom: (factor, at) => orbit.zoom(factor, view.pointUnder(at) ?? orbit.target),
 });
 
 let lastFrame: number | undefined;

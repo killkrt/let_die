@@ -8,17 +8,17 @@ import {
 	Fog,
 	Group,
 	HemisphereLight,
+	MathUtils,
 	Mesh,
 	MeshLambertMaterial,
 	type Object3D,
 	PerspectiveCamera,
-	Plane,
 	PlaneGeometry,
 	Raycaster,
 	Scene,
 	SphereGeometry,
 	Vector2,
-	Vector3,
+	type Vector3,
 	WebGLRenderer,
 } from "three";
 import type { Body } from "../attempt/attempt";
@@ -121,12 +121,12 @@ export class SceneView {
 		);
 	}
 
-	/** The point at a height that is drawn at a point of the page, unless that point shows only sky. */
-	pointAtHeight(height: number, { x, y }: Point): Vector3 | undefined {
-		const { left, top, width, height: canvasHeight } = this.#canvas.getBoundingClientRect();
+	/** What is drawn at a point of the page, unless that is only sky. */
+	pointUnder({ x, y }: Point): Vector3 | undefined {
+		const { left, top, width, height } = this.#canvas.getBoundingClientRect();
 		const ray = new Raycaster();
-		ray.setFromCamera(new Vector2(((x - left) / width) * 2 - 1, 1 - ((y - top) / canvasHeight) * 2), this.#camera);
-		return ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -height), new Vector3()) ?? undefined;
+		ray.setFromCamera(new Vector2(((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2), this.#camera);
+		return ray.intersectObjects(this.#scene.children)[0]?.point;
 	}
 
 	render(from: Vector3, towards: Vector3): void {
@@ -147,9 +147,9 @@ export class SceneView {
 		this.#renderer.setPixelRatio(pixelRatio);
 		this.#renderer.setSize(width, height, false);
 		const aspect = width / height;
-		const halfHeight = Math.tan((VERTICAL_FIELD_OF_VIEW * Math.PI) / 360) * Math.max(NARROWEST_ASPECT / aspect, 1);
+		const halfHeight = Math.tan(MathUtils.degToRad(VERTICAL_FIELD_OF_VIEW / 2)) * Math.max(NARROWEST_ASPECT / aspect, 1);
 		this.#camera.aspect = aspect;
-		this.#camera.fov = (Math.atan(halfHeight) * 360) / Math.PI;
+		this.#camera.fov = 2 * MathUtils.radToDeg(Math.atan(halfHeight));
 		this.#camera.updateProjectionMatrix();
 	}
 }

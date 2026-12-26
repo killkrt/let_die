@@ -1,6 +1,6 @@
-import { type Matrix4, Vector3 } from "three";
+import { MathUtils, type Matrix4, Vector3 } from "three";
 import type { CameraSettings, OrbitView, Range } from "../attempt/scenario";
-import type { Shape } from "../physics/shapes";
+import type { Shape, Vector } from "../physics/shapes";
 
 /** A shape the camera must keep away from, where it is now. */
 export interface Obstacle {
@@ -51,14 +51,16 @@ export class OrbitCamera {
 
 	/** Multiplies the distance from the Scenario, keeping `around` at the same place on the screen while the limits allow. */
 	zoom(factor: number, around: Vector3): void {
-		const { limits, target } = this.#settings;
+		const { limits } = this.#settings;
 		const distance = clamp(this.#view.distance * factor, limits.distance);
-		const shifted = around.clone().lerp(this.#target, distance / this.#view.distance);
+		const target = around.clone().lerp(this.#target, distance / this.#view.distance);
 
-		const home = new Vector3(...target);
+		// The farther away the camera is, the closer the target stays to where it started.
+		const start = new Vector3(...this.#settings.target);
 		const closeness = (limits.distance.max - distance) / (limits.distance.max - limits.distance.min);
-		const shift = shifted.sub(home).setY(0).clampLength(0, limits.targetShift * closeness);
-		this.#moveTo({ ...this.#view, distance }, home.add(shift));
+		const reach = (corner: Vector) => start.clone().lerp(new Vector3(...corner), closeness);
+		target.clamp(reach(limits.targetArea.min), reach(limits.targetArea.max));
+		this.#moveTo({ ...this.#view, distance }, target);
 	}
 
 	#moveTo(wanted: OrbitView, target: Vector3): void {
@@ -106,7 +108,7 @@ export class OrbitCamera {
 }
 
 function positionAt({ azimuth, elevation, distance }: OrbitView, target: Vector3): Vector3 {
-	return new Vector3().setFromSphericalCoords(distance, radians(90 - elevation), radians(azimuth)).add(target);
+	return new Vector3().setFromSphericalCoords(distance, MathUtils.degToRad(90 - elevation), MathUtils.degToRad(azimuth)).add(target);
 }
 
 /** From a point, given in the shape's own space, to the shape's surface; 0 inside it. */
@@ -128,8 +130,4 @@ function distanceTo(shape: Shape, { x, y, z }: Vector3): number {
 
 function clamp(value: number, { min, max }: Range): number {
 	return Math.min(Math.max(value, min), max);
-}
-
-function radians(degrees: number): number {
-	return (degrees * Math.PI) / 180;
 }

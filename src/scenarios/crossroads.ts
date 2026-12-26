@@ -1,5 +1,5 @@
 import type { BodyPart, Marking, Material, Person, SceneObject, Scenario } from "../attempt/scenario";
-import { placeIn, type Pose, type Rotation, UNROTATED } from "../physics/pose";
+import { placeIn, type Pose, type Rotation, SQRT_HALF, UNROTATED } from "../physics/pose";
 import { box, cylinder, type Shape, type Vector } from "../physics/shapes";
 
 /*
@@ -22,7 +22,6 @@ const KERB = 0.12;
 
 const at = (x: number, y: number, z: number, rotation: Rotation = UNROTATED): Pose => ({ position: [x, y, z], rotation });
 
-const SQRT_HALF = Math.sqrt(0.5);
 const FACING_PLUS_X: Rotation = [0, SQRT_HALF, 0, SQRT_HALF];
 const FACING_MINUS_X: Rotation = [0, -SQRT_HALF, 0, SQRT_HALF];
 /** Lays a cylinder along x, as the wheel of something that faces z. */
@@ -122,6 +121,8 @@ const van: SceneObject = {
 	pose: at(-14, 0, -3.9, FACING_MINUS_X),
 };
 
+const CYCLIST = at(-7, 0, 3.6, FACING_PLUS_X);
+
 const bicycle: SceneObject = {
 	id: "bicycle",
 	parts: [
@@ -133,7 +134,7 @@ const bicycle: SceneObject = {
 		part("bicycle", box(0.25, 0.015, 0.015), [0, 1.03, 0.5]),
 		part("rubber", box(0.07, 0.03, 0.12), [0, 0.87, -0.25]),
 	],
-	pose: at(-7, 0, 3.6, FACING_PLUS_X),
+	pose: CYCLIST,
 };
 
 const barrier: SceneObject = {
@@ -179,10 +180,10 @@ const chair = (id: string, pose: Pose): SceneObject => ({
 const DINER = at(-2.9, KERB, 8.5, FACING_PLUS_X);
 
 const people: Person[] = [
-	{ id: "pedestrian", role: "Endangered", posture: "standing", pose: at(-0.8, 0, -8.5, FACING_MINUS_X) },
+	{ id: "pedestrian", role: "Endangered", posture: "standing", pose: at(-1.4, 0, -8.5, FACING_MINUS_X) },
 	{ id: "diner", role: "Endangered", posture: "seated", pose: DINER },
 	{ id: "waiting at the kerb", role: "Bystander", posture: "standing", pose: at(-4.8, KERB, -8.5, FACING_PLUS_X) },
-	{ id: "cyclist", role: "Bystander", posture: "standing", pose: at(-7, 0, 3.6, FACING_PLUS_X) },
+	{ id: "cyclist", role: "Bystander", posture: "standing", pose: CYCLIST },
 	{ id: "by the van", role: "Bystander", posture: "standing", pose: at(-11.2, KERB, -5.8) },
 	{ id: "walker", role: "Bystander", posture: "standing", pose: at(13, KERB, -6.5, FACING_PLUS_X) },
 ];
@@ -206,7 +207,7 @@ const markings: Marking[] = [
 	),
 	...dashes(12, onSlope(0, 58)),
 	...dashes(11, at(-58, 0, 0, FACING_PLUS_X)),
-	...dashes(11, at(11, 0, 0, FACING_PLUS_X)),
+	...dashes(10, at(11, 0, 0, FACING_PLUS_X)),
 	...dashes(11, at(4, 0, 8)),
 	// Beyond the pavements.
 	{ material: "grass", size: [53, 101], pose: at(-33.5, KERB, -59.5) },
@@ -236,7 +237,8 @@ export const crossroads: Scenario = {
 		limits: {
 			elevation: { min: 6, max: 80 },
 			distance: { min: 5, max: 42 },
-			targetShift: 18,
+			// Reaches the truck at the top of the slope.
+			targetArea: { min: [-20, 0, -68], max: [20, 12, 14] },
 			objectClearance: 0.6,
 			personClearance: 3,
 		},

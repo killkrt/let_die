@@ -1,9 +1,8 @@
-import { type Pose, UNROTATED } from "../physics/pose";
+import { type Pose, SQRT_HALF, UNROTATED } from "../physics/pose";
 import { MANNEQUIN_PARTS, type PartName } from "./mannequin-parts";
 
 export type Posture = "standing" | "seated";
 
-const SQRT_HALF = Math.sqrt(0.5);
 /** Turns a capsule that stands along y so that it lies along z. */
 const LYING = [SQRT_HALF, 0, 0, SQRT_HALF] as const;
 
