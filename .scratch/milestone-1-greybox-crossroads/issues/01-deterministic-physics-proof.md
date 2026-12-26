@@ -15,7 +15,7 @@ Read the milestone spec (sections "Physics and determinism", "Testing Decisions"
 - [x] An automated test pins that hash as the reference and fails if it changes.
 - [x] No platform-dependent math feeds the simulation, and bodies are always created in the same order.
 - [x] A check page runs the same scene in the browser and shows the device's hash next to the reference with a clear match or mismatch, readable on a phone.
-- [ ] The check page is published to GitHub Pages by an automated workflow.
+- [x] The check page is published to GitHub Pages by an automated workflow.
 - [x] The docs explain how to rebuild the physics artifact and how to run the cross-device check.
 - [ ] Owner check: the page reports a match on an iPhone, an Android phone and a desktop browser; devices and browser versions are recorded under this ticket's Comments.
 - [ ] If hashes differ across devices or the build cannot be made repeatable, work stops here and the finding is recorded so ADR 0001 can be revisited.
@@ -27,3 +27,5 @@ Read the milestone spec (sections "Physics and determinism", "Testing Decisions"
 - The Jolt build is repeatable: rebuilding from scratch on an arm64 Mac gives byte-identical files. Not tried on an x86-64 host.
 - Same hash so far in Node on macOS and Linux (arm64), and in headless Chrome 159, Firefox 162 and WebKit 27.2 on the same Mac. This does not replace the owner check.
 - Still open: publishing to GitHub Pages, then the owner check on an iPhone, an Android phone and a desktop browser. See `docs/determinism-check.md`.
+
+**2026-12-27, agent.** Published at <https://killkrt.github.io/let_die/check/>. The first run had to be started by hand; pushes to `main` had not triggered one. The tests also pass on GitHub's `ubuntu-latest` runner, so the reference hash is reproduced there too. Still open: the owner check on the three devices.
