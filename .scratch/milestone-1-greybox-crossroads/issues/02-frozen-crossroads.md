@@ -31,3 +31,5 @@ Read the milestone spec (sections "Shape", "Scenario 1: the crossroads", "Intera
 - Of the tuning values only the time rates are in the Scenario so far. Harm thresholds come with ticket 04 and Rating weights with ticket 06.
 
 **2026-12-27, agent.** Published at <https://killkrt.github.io/let_die/>, approved by the owner. Still open: the owner tries it on a real phone (one-finger orbit, pinch, rotate-device icon).
+
+**2026-12-27, agent.** The owner tried the ticket 03 build on an iPhone: dragging and two-finger zoom work. The rotate-device icon was not mentioned, so that is the only check still open here.

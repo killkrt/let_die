@@ -6,7 +6,7 @@ Read the milestone spec (sections "Time", "Physics and determinism", user storie
 
 **Blocked by:** 02 (The frozen crossroads you can look at).
 
-**Status:** ready-for-human
+**Status:** resolved
 
 - [x] The Attempt core advances by an amount of real time and is told whether a Gesture is in progress; it reports its phase as Stillness, Drift or Rush.
 - [x] The first Gesture breaks Stillness; before it, nothing moves however long the player waits.
@@ -33,4 +33,4 @@ Read the milestone spec (sections "Time", "Physics and determinism", user storie
 - An Attempt must be destroyed when it is no longer needed: the engine's memory is fixed, and only a few worlds fit in it.
 - Rates, Gesture threshold (3 px) and grace period (0.25 s) are in the Scenario's `tuning`.
 
-Still open: the owner tries it on a real phone.
+**2026-12-27, agent.** Published at <https://killkrt.github.io/let_die/>. The owner tried it on an iPhone and reported that everything works. The owner had been asked to check: the frozen start, a resting finger, smoothness, two-finger zoom, switching app, and the wait before the truck arrives. iOS and browser versions were not recorded. No tuning value was changed.
