@@ -1,15 +1,14 @@
 import { expect, test } from "vitest";
 import type { Aim } from "../attempt/aims";
 import { type Attempt, type InputLog, rerunAttempt } from "../attempt/attempt";
-import { harmsOf, positionOf, untilTestEnds } from "../attempt/play.test-support";
+import { BARRIER, harmsOf, positionOf, rerun, TRUCK_HALF_WIDTH } from "../attempt/play.test-support";
+import { STEPS_PER_SECOND } from "../attempt/simulation";
 import { REFERENCE_HASH, REFERENCE_LOG } from "../check/reference";
 import { crossroads } from "./crossroads";
 
 // Whether the crossroads is a fair puzzle. What counts as fair, and why, is in ticket 07 of milestone 1.
 
-const STEPS_PER_SECOND = 120;
-const BARRIER = "roadworks barrier";
-const TRUCK_HALF_WIDTH = 1.25;
+/** Where the west kerb of the truck's street runs. */
 const WEST_KERB = -4;
 
 const position = (x: number, z: number): Aim => ({ kind: "position", at: [x, z] });
@@ -38,7 +37,7 @@ test.each([
 	expect(new Set(Object.values(harmsOf(attempt)))).toEqual(new Set(["Unharmed"]));
 });
 
-/** One second of real time in Rush, twice the least a player should be allowed. */
+/** Half a second of real time in Rush, the least a player should be allowed. */
 const TIMING_SPREAD = 0.1;
 /** What a finger 10 px off does to an aim up the street, on the smallest phone. */
 const HEADING_SPREAD = 17;
@@ -48,27 +47,31 @@ const SIDEWAYS_SPREAD = 1.25;
 const FAIR_SHARE = 0.95;
 
 test("the car wins however roughly it is aimed and timed", async () => {
-	const tries = around(CAR_LINE.seconds, TIMING_SPREAD, 5).flatMap((seconds) =>
+	const logs = around(CAR_LINE.seconds, TIMING_SPREAD, 5).flatMap((seconds) =>
 		around(CAR_LINE.degrees, HEADING_SPREAD, 5).map((degrees) => only("car", seconds, heading(degrees))),
 	);
 
-	expect(await shareOfWins(tries)).toBeGreaterThanOrEqual(FAIR_SHARE);
+	expect(await shareOfWins(logs)).toBeGreaterThanOrEqual(FAIR_SHARE);
 });
 
 test("the barrier wins however roughly it is placed in the truck's lane, however far up the road", async () => {
 	// Depth is so hard to judge from the Opening View that all of the road must do.
-	const tries = [-14.25, -13, -11.75, -10.5].flatMap((z) =>
+	const logs = [-14.25, -13, -11.75, -10.5].flatMap((z) =>
 		around(BARRIER_LINE.x, SIDEWAYS_SPREAD, 6).map((x) => only(BARRIER, BARRIER_LINE.seconds, position(x, z))),
 	);
 
-	expect(await shareOfWins(tries)).toBeGreaterThanOrEqual(FAIR_SHARE);
+	expect(await shareOfWins(logs)).toBeGreaterThanOrEqual(FAIR_SHARE);
 });
 
-test.each([0, 2, 3.5])("the barrier wins when it is pushed at %s s, long enough before the truck arrives", async (seconds) => {
-	expect((await rerun(only(BARRIER, seconds, position(BARRIER_LINE.x, BARRIER_LINE.z)))).outcome).toBe("won");
+test("the barrier wins whenever it is pushed, long enough before the truck arrives", async () => {
+	const logs = [0, 2, 3.5].flatMap((seconds) =>
+		around(BARRIER_LINE.x, SIDEWAYS_SPREAD, 3).map((x) => only(BARRIER, seconds, position(x, BARRIER_LINE.z))),
+	);
+
+	expect(await shareOfWins(logs)).toBeGreaterThanOrEqual(FAIR_SHARE);
 });
 
-test("the barrier badly placed, so that it only catches the near corner of the truck, sends it over the west kerb and loses", async () => {
+test("the barrier badly placed, so that it only catches the near corner of the truck, sends it west, past the line of the kerb, and loses", async () => {
 	const attempt = await rerun(only(BARRIER, BARRIER_LINE.seconds, position(0.75, BARRIER_LINE.z)));
 
 	expect(attempt.outcome).toBe("lost");
@@ -84,21 +87,21 @@ test("swerving the car the other way hits the cyclist and saves nobody", async (
 });
 
 test("the bins alone never win, wherever and whenever they are rolled", async () => {
-	const tries = [0, 1.5, 3].flatMap((seconds) =>
+	const logs = [0, 1.5, 3].flatMap((seconds) =>
 		Array.from({ length: 8 }, (_, eighth) => only("bin 1", seconds, heading(eighth * 45))),
 	);
 
-	expect(await shareOfWins(tries)).toBe(0);
+	expect(await shareOfWins(logs)).toBe(0);
 });
 
 test("the bins can knock a Bystander over", async () => {
 	expect(harmsOf(await rerun(only("bin 1", 0.5, heading(0))))["by the van"]).toBe("Injured");
 });
 
-test("the truck never rolls out of the world, wherever the barrier is", async () => {
-	const tries = around(0.25, 2.25, 7).map((x) => only(BARRIER, BARRIER_LINE.seconds, position(x, -15)));
+test("the truck never rolls off the edge of the ground, however far across the road the barrier is", async () => {
+	const logs = around(0.25, 2.25, 7).map((x) => only(BARRIER, BARRIER_LINE.seconds, position(x, -14.25)));
 
-	expect(Math.min(...(await readEach(tries, (attempt) => positionOf(attempt, "truck")[1])))).toBeGreaterThan(-1);
+	expect(Math.min(...(await readEach(logs, (attempt) => positionOf(attempt, "truck")[1])))).toBeGreaterThan(-1);
 });
 
 test("the reference Attempt, which the check page plays on every device, ends with the pinned hash", async () => {
@@ -127,8 +130,4 @@ async function readEach<Reading>(logs: readonly InputLog[], read: (attempt: Atte
 		attempt.destroy();
 	}
 	return readings;
-}
-
-async function rerun(log: InputLog): Promise<Attempt> {
-	return untilTestEnds(await rerunAttempt(crossroads, log));
 }

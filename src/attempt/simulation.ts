@@ -21,7 +21,7 @@ const FRICTION = 0.6;
 /** How much something sent rolling grips: its wheels are not simulated, so it slides easily instead, for a few metres. */
 const ROLLING_FRICTION = 0.15;
 
-/** Drag on the spin of whatever has no wheels, so that something round does not roll for ever. */
+/** Drag on the spin of whatever does not drive, so that something round does not roll for ever. */
 const SPIN_DAMPING = 2;
 
 /** A body that stays slower than this for half a second is at rest, in metres per second. */

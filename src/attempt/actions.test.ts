@@ -1,9 +1,8 @@
 import { expect, test } from "vitest";
 import { crossroads } from "../scenarios/crossroads";
 import type { Aim } from "./aims";
-import { harmsOf, playFor, playUntilEnded, positionOf, start } from "./play.test-support";
+import { BARRIER, harmsOf, playInDrift, playInRush, playUntilEnded, positionOf, start } from "./play.test-support";
 
-const BARRIER = "roadworks barrier";
 const towards = (x: number, z: number): Aim => ({ kind: "direction", towards: [x, z] });
 const position = (x: number, z: number): Aim => ({ kind: "position", at: [x, z] });
 
@@ -65,7 +64,7 @@ test("an Action refuses a kind of aim it does not take, and is not used by it", 
 
 test("the log keeps the step and the aim snapped to the grid and to the allowed area", async () => {
 	const attempt = await start(crossroads);
-	playFor(attempt, 10, true);
+	playInRush(attempt, 1);
 	attempt.perform(BARRIER, position(-1.03, -12.46));
 	attempt.perform("car", towards(-30, 0.4));
 	const outside = await start(crossroads);
@@ -74,7 +73,7 @@ test("the log keeps the step and the aim snapped to the grid and to the allowed 
 
 	expect(attempt.log.actions[0]).toMatchObject({ object: BARRIER, aim: position(-1, -12.5) });
 	expect(attempt.log.actions[1]).toMatchObject({ object: "car", aim: towards(-1, 0) });
-	// 10 s of Rush is 1 s of game time, 120 steps.
+	// 1 s of game time is 120 steps.
 	for (const { step } of attempt.log.actions) expect(Math.abs(step - 120)).toBeLessThanOrEqual(1);
 	expect(outside.log.actions[0]?.aim).toEqual(position(-2, -10.5));
 });
@@ -82,14 +81,14 @@ test("the log keeps the step and the aim snapped to the grid and to the allowed 
 test("the log keeps the step of Release, once there is one", async () => {
 	const attempt = await start(crossroads);
 	attempt.release();
-	playFor(attempt, 10, true);
+	playInRush(attempt, 1);
 	expect(attempt.log.release).toBeUndefined();
 
 	attempt.release();
-	playFor(attempt, 1, false);
+	playInDrift(attempt, 0.05);
 	attempt.release();
 
-	// 10 s of Rush is 1 s of game time, 120 steps.
+	// 1 s of game time is 120 steps.
 	expect(Math.abs((attempt.log.release ?? 0) - 120)).toBeLessThanOrEqual(1);
 });
 
@@ -98,7 +97,7 @@ test("the barrier slides to where it was aimed and stops there", async () => {
 	attempt.advance(1 / 60, true);
 	attempt.perform(BARRIER, position(-2, -14.25));
 
-	playFor(attempt, 25, true);
+	playInRush(attempt, 2.5);
 
 	const [x, y, z] = positionOf(attempt, BARRIER);
 	expect(x).toBeCloseTo(-2, 1);
@@ -111,9 +110,9 @@ test("the car turns to where it was aimed and drives on that way", async () => {
 	attempt.advance(1 / 60, true);
 	attempt.perform("car", towards(-1, 1));
 
-	playFor(attempt, 15, true);
+	playInRush(attempt, 1.5);
 	const [fromX, , fromZ] = positionOf(attempt, "car");
-	playFor(attempt, 5, true);
+	playInRush(attempt, 0.5);
 	const [toX, , toZ] = positionOf(attempt, "car");
 
 	expect(toZ - fromZ).toBeGreaterThan(2);
@@ -123,7 +122,7 @@ test("the car turns to where it was aimed and drives on that way", async () => {
 test("bins in its way do not change the truck's course", async () => {
 	const atTheJunction = async (withBins: boolean) => {
 		const attempt = await start(crossroads);
-		playFor(attempt, 25, true);
+		playInRush(attempt, 2.5);
 		if (withBins) attempt.perform("bin 1", towards(1, -0.4));
 		for (let frame = 0; frame < 3600 && positionOf(attempt, "truck")[2] < 3; frame++) attempt.advance(1 / 60, true);
 		return positionOf(attempt, "truck");
@@ -137,10 +136,10 @@ test("bins in its way do not change the truck's course", async () => {
 test("the same input log performed twice gives the same Harm and hash", async () => {
 	const play = async () => {
 		const attempt = await start(crossroads);
-		playFor(attempt, 4, true);
+		playInRush(attempt, 0.4);
 		attempt.perform("bin 1", towards(1, -0.3));
 		attempt.perform(BARRIER, position(0.5, -14));
-		playFor(attempt, 16, true);
+		playInRush(attempt, 1.6);
 		attempt.perform("car", TOWARDS_THE_TRUCK);
 		playUntilEnded(attempt);
 		return { log: attempt.log, harms: harmsOf(attempt), hash: attempt.hash() };

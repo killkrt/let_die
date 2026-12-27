@@ -2,7 +2,7 @@ import type { InputLog } from "../attempt/attempt";
 
 /**
  * The Attempt at the crossroads every device must reproduce. It uses everything the physics is made of: the bins hit a
- * person, the barrier and the car hit the truck, the car steers, and time is Released.
+ * person, the barrier slides into place, and the car steers, hits the barrier and then the truck.
  */
 export const REFERENCE_LOG: InputLog = {
 	actions: [

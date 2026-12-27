@@ -3,7 +3,7 @@ import type { Pose } from "../physics/pose";
 import { crossroads } from "../scenarios/crossroads";
 import type { Attempt } from "./attempt";
 import type { Replay } from "./recording";
-import { cartHeadingForPerson, playFor, playUntilEnded, start } from "./play.test-support";
+import { cartHeadingForPerson, playFor, playInRush, playUntilEnded, start } from "./play.test-support";
 
 test("there is a Replay only once the Attempt has ended", async () => {
 	const attempt = await start(cartHeadingForPerson({ mass: 1000, speed: 3, brakesAt: 1 }));
@@ -33,7 +33,7 @@ test("the Replay goes from Stillness to where everything ended up, and no furthe
 
 test("the Replay runs at real speed however slowly time flowed, and in any order", async () => {
 	const attempt = await start(crossroads);
-	playFor(attempt, 10, true);
+	playInRush(attempt, 1);
 	playUntilEnded(attempt);
 	const replay = replayOf(attempt);
 	const carX = (seconds: number) => {

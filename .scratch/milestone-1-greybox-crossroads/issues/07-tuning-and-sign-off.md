@@ -6,13 +6,13 @@ Read the whole milestone spec, especially "Scenario 1: the crossroads", "Testing
 
 **Blocked by:** 06 (Release, Rating and Replay).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [x] With no Action, at least one Endangered ends up Dead.
 - [x] At least two different winning lines exist, each using a single Action; each is captured as an input log and covered by an automated test asserting the win and its Rating.
 - [x] No Attempt using only the bins wins; this is covered by a test over a spread of aims and timings.
 - [x] The winning aims and timings are not so narrow that a player cannot find them by touch: each winning line tolerates a reasonable spread of aim and timing, shown by tests around the reference inputs.
-- [ ] A full Attempt lasts roughly a minute of real time with the tuned Drift and Rush rates.
+- [x] A full Attempt lasts roughly a minute of real time with the tuned Drift and Rush rates.
 - [x] A reference hash for a fixed input log on the tuned Scenario is pinned in the automated suite, and the check page runs that same log.
 - [x] The automated suite passes and runs in well under a minute.
 - [ ] Every user story in the spec holds on the published GitHub Pages build; any that does not is listed under this ticket's Comments.
@@ -79,3 +79,14 @@ The rates would have to double to reach a minute without Release. That would hal
 *User stories.* None is known not to hold. To confirm on the published build: 51 and 52. To confirm on a real phone: 3, 4, 7, 8, 13, 14, 15, 17, 25 and 52. Story 54 is the owner's judgement.
 
 *Known and left as it is.* In about 1 win in 130 the truck ends on its side and keeps twitching until the cap of 20 s of game time. Release shortens the wait. A best Rating stored before this tuning is kept.
+
+**2026-12-27, owner.** Asked about the length of an Attempt, chose to double the speed of time over keeping the approved feel. `rushRate` went from 0.1 to 0.2, so Drift from 0.05 to 0.1. By calculation from the table above, never Releasing now takes about 70 to 85 s, and 43 s for someone who looks around all the time. The real times under *Tolerance* halve too: 0.1 s of game time is now 0.5 s in Rush, the least that was asked for.
+
+**2026-12-27, agent (after the code review).** An independent sample of about 2,300 Attempts confirmed the win shares, and that in every win the truck stayed in the world. At the new speed both lines were won through the interface in headless Chromium with touch (Rating 5), and the check page matches. One scripted try with the car lost by letting go at 12.8 s, too late: the car must be swerved about 10 s into the Attempt when time Rushes all along.
+
+For the owner to judge while playing, not changed:
+
+- The diner almost never decides the result: whatever saves the pedestrian saves the diner too. The second Endangered is there to be worked out, but nothing forces the player to. It was so before this ticket.
+- The car saves the pedestrian by little: it delays the truck by about 0.15 s and the truck passes some 11 cm from them. It can look like luck.
+- The truck only clips the pedestrian when nothing is done: started 10 cm further west, they would be missed.
+- A badly placed barrier rarely sends the truck towards the kerb. Mostly the truck just misses it.

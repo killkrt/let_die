@@ -2,16 +2,16 @@ import { expect, test } from "vitest";
 import { crossroads } from "../scenarios/crossroads";
 import type { Aim } from "./aims";
 import { type Attempt, type InputLog, rerunAttempt } from "./attempt";
-import { harmsOf, playFor, playUntilEnded, start, untilTestEnds } from "./play.test-support";
+import { harmsOf, playFor, playInDrift, playInRush, playUntilEnded, rerun, start } from "./play.test-support";
 
 const UP_THE_TRUCKS_STREET: Aim = { kind: "direction", towards: [-0.2, -1] };
 const TOWARDS_THE_VAN: Aim = { kind: "direction", towards: [-1, 0] };
 
 test("re-running a won Attempt from its input log alone reproduces it exactly", async () => {
 	const original = await start(crossroads);
-	playFor(original, 20, true);
+	playInRush(original, 2);
 	original.perform("car", UP_THE_TRUCKS_STREET);
-	playFor(original, 7, false);
+	playInDrift(original, 0.35);
 	original.release();
 	playFor(original, crossroads.tuning.longestAttempt, false);
 	expect(original.outcome).toBe("won");
@@ -29,7 +29,7 @@ test("re-running reproduces several Actions, performed at the same step or not, 
 	original.advance(0, true);
 	original.perform("bin 1", TOWARDS_THE_VAN);
 	original.perform("roadworks barrier", { kind: "position", at: [0.5, -14] });
-	playFor(original, 20, true);
+	playInRush(original, 2);
 	original.perform("car", UP_THE_TRUCKS_STREET);
 	playUntilEnded(original);
 	expect(original.log.actions.map(({ step }) => step).slice(0, 2)).toEqual([0, 0]);
@@ -53,10 +53,6 @@ test.each<{ what: string; log: InputLog }>([
 ])("a log with $what cannot be re-run", async ({ log }) => {
 	await expect(rerunAttempt(crossroads, log)).rejects.toThrow("cannot be re-run");
 });
-
-async function rerun(log: InputLog): Promise<Attempt> {
-	return untilTestEnds(await rerunAttempt(crossroads, log));
-}
 
 /** Everything that can be read from an Attempt that has ended. */
 function readingsOf(attempt: Attempt) {

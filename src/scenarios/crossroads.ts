@@ -217,8 +217,8 @@ const people: Person[] = [
 
 const actions: Action[] = [
 	{ kind: "swerve", objects: [car.id] },
-	// Level road between the crossing and just short of the slope, where the truck still pitches. No further west than the middle of the truck's lane:
-	// from there it would shove the pedestrian instead of turning the truck.
+	// Level road between the crossing and just short of the slope, where the truck still pitches. No further west than
+	// the middle of the truck's lane: from there it would shove the pedestrian instead of turning the truck.
 	{ kind: "push", objects: [barrier.id], area: { min: [-2, -14.25], max: [2.5, -10.5] } },
 	{ kind: "roll", objects: bins.map(({ id }) => id), speed: 5 },
 ];
@@ -280,7 +280,7 @@ export const crossroads: Scenario = {
 		},
 	},
 	tuning: {
-		rushRate: 0.1,
+		rushRate: 0.2,
 		driftFractionOfRush: 0.5,
 		releasedRate: 1,
 		gestureThreshold: 3,

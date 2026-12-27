@@ -3,13 +3,12 @@ import { crossroads } from "../scenarios/crossroads";
 import { UNROTATED } from "../physics/pose";
 import { cylinder, type Vector } from "../physics/shapes";
 import { createAttempt } from "./attempt";
-import { cartHeadingForPerson, harmsOf, playFor, playUntilEnded, poseOf, positionOf, start } from "./play.test-support";
+import { cartHeadingForPerson, harmsOf, playFor, playInDrift, playInRush, playUntilEnded, poseOf, positionOf, start, TRUCK_HALF_WIDTH } from "./play.test-support";
 import type { Person, Scenario, SceneObject } from "./scenario";
 import { AXLE } from "./wheels";
 
 const facingPlusX = [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const;
 const TRUCK_HALF_LENGTH = 3.85;
-const TRUCK_HALF_WIDTH = 1.25;
 
 test("an Attempt at the crossroads starts in Stillness", async () => {
 	const attempt = await start(crossroads);
@@ -64,23 +63,23 @@ test("the first Gesture breaks Stillness, and time never stops again", async () 
 	expect(attempt.phase).toBe("Rush");
 });
 
-test("game time runs at a tenth of real speed in Rush and at half of that in Drift", async () => {
+test("game time runs at a fifth of real speed in Rush and at half of that in Drift", async () => {
 	const attempt = await start({ ...crossroads, people: [strollerAlongX({ speed: 1, distance: 100 })] });
 	const walked = () => positionOf(attempt, "stroller: head")[0];
 
 	playFor(attempt, 20, true);
-	expect(walked()).toBeCloseTo(2, 1);
+	expect(walked()).toBeCloseTo(4, 1);
 	playFor(attempt, 20, false);
-	expect(walked()).toBeCloseTo(3, 1);
+	expect(walked()).toBeCloseTo(6, 1);
 });
 
 test("a person who walks goes straight ahead to the end of their path and stops there", async () => {
 	const attempt = await start({ ...crossroads, people: [strollerAlongX({ speed: 2, distance: 3 })] });
 	const [startX, startY, startZ] = positionOf(attempt, "stroller: torso");
 
-	playFor(attempt, 10, true);
+	playInRush(attempt, 1);
 	expectNear(positionOf(attempt, "stroller: torso"), [startX + 2, startY, startZ], 1);
-	playFor(attempt, 60, true);
+	playInRush(attempt, 6);
 	expectNear(positionOf(attempt, "stroller: torso"), [startX + 3, startY, startZ]);
 });
 
@@ -91,13 +90,13 @@ test("the truck rolls down the slope and through the crossing, keeping to its si
 
 	let previousZ = Number.NEGATIVE_INFINITY;
 	for (let tenth = 0; tenth < 40; tenth++) {
-		playFor(attempt, 1, true);
+		playInRush(attempt, 0.1);
 		const [x, , z] = positionOf(attempt, "truck");
 		expect(z).toBeGreaterThan(previousZ);
 		expect(x).toBeCloseTo(startX, 1);
 		previousZ = z;
 	}
-	playFor(attempt, 17, true);
+	playInRush(attempt, 1.7);
 
 	// Past the crossing, which is centred on z = -8.5, and down on the level street.
 	const [, y, z] = positionOf(attempt, "truck");
@@ -108,8 +107,8 @@ test("the truck rolls down the slope and through the crossing, keeping to its si
 test("the car drives straight along the cross street", async () => {
 	const attempt = await start(crossroads);
 
-	// 3 s of game time at 10 m/s, from x = 30.
-	playFor(attempt, 30, true);
+	// At 10 m/s, from x = 30.
+	playInRush(attempt, 3);
 	const [x, y, z] = positionOf(attempt, "car");
 	expect(x).toBeCloseTo(0, 0);
 	expectNear([y, z], [0, -1.6], 1);
@@ -133,14 +132,14 @@ test("things nobody touches stay exactly where they are", async () => {
 	const untouched = ["van", "bicycle", "roadworks barrier", "bin 1", "bin 2", "bin 3"];
 	const before = untouched.map((id) => positionOf(attempt, id));
 
-	playFor(attempt, 60, true);
+	playInRush(attempt, 6);
 
 	expect(untouched.map((id) => positionOf(attempt, id))).toEqual(before);
 });
 
 test.each([
-	{ phase: "Drift", gesture: false, metresPerFrame: 1 / 60 / 20 },
-	{ phase: "Rush", gesture: true, metresPerFrame: 1 / 60 / 10 },
+	{ phase: "Drift", gesture: false, metresPerFrame: 1 / 60 / 10 },
+	{ phase: "Rush", gesture: true, metresPerFrame: 1 / 60 / 5 },
 ])("everything moves a little in every frame of $phase", async ({ gesture, metresPerFrame }) => {
 	const attempt = await start({ ...crossroads, people: [strollerAlongX({ speed: 1, distance: 100 })] });
 	playFor(attempt, 1, true);
@@ -155,24 +154,24 @@ test.each([
 });
 
 test("the same timed Gestures give the same physics state hash", async () => {
-	const play = async (gestureSeconds: number) => {
+	const play = async (secondsInRush: number) => {
 		const attempt = await start(crossroads);
-		playFor(attempt, 3, false);
-		playFor(attempt, gestureSeconds, true);
-		playFor(attempt, 20, false);
+		playInDrift(attempt, 0.15);
+		playInRush(attempt, secondsInRush);
+		playInDrift(attempt, 1);
 		return attempt.hash();
 	};
 
-	const hash = await play(40);
+	const hash = await play(4);
 	expect(hash).toMatch(/^[0-9a-f]{16}$/);
-	expect(await play(40)).toBe(hash);
-	expect(await play(41)).not.toBe(hash);
+	expect(await play(4)).toBe(hash);
+	expect(await play(4.1)).not.toBe(hash);
 });
 
 test("a person struck hard is thrown as a body in one piece", async () => {
 	const attempt = await start(cartHeadingForPerson({ mass: 1000, speed: 8 }));
 
-	playFor(attempt, 20, true);
+	playInRush(attempt, 2);
 
 	const torso = positionOf(attempt, "reader: torso");
 	expect(torso[2]).toBeGreaterThan(3);
@@ -196,10 +195,10 @@ test("a person struck while walking is thrown the way they were hit, at a speed 
 
 	// A joint can whip a part forward, but never to twice the speed of the cart.
 	const fastest = 2 * 8;
-	const gameSeconds = 0.1 * scenario.tuning.rushRate;
+	const gameSeconds = 0.01;
 	let last = positionOf(attempt, "reader: torso");
-	for (let tenth = 0; tenth < 200; tenth++) {
-		playFor(attempt, 0.1, true);
+	for (let moment = 0; moment < 200; moment++) {
+		playInRush(attempt, gameSeconds);
 		const now = positionOf(attempt, "reader: torso");
 		expect(distance(last, now)).toBeLessThan(fastest * gameSeconds);
 		last = now;
@@ -221,7 +220,7 @@ test("a person who walks into something heavy that stands still keeps walking, u
 	const rolling = { ...cartHeadingForPerson({ mass: 100, speed: 1 }).objects[1], id: "other cart", pose: { position: [20, 0, 0], rotation: UNROTATED } } as SceneObject;
 	const attempt = await start({ ...scenario, objects: [ground, cart, rolling] as SceneObject[], people: [walker] });
 
-	playFor(attempt, 45, true);
+	playInRush(attempt, 4.5);
 
 	expectNear(positionOf(attempt, "reader: torso"), [3, 1.32, -3]);
 	expect(harmsOf(attempt)).toEqual({ reader: "Unharmed" });
@@ -231,7 +230,7 @@ test("a person barely touched does not react", async () => {
 	const attempt = await start(cartHeadingForPerson({ mass: 5, speed: 2 }));
 	const before = structuredClone(poseOf(attempt, "reader: torso"));
 
-	playFor(attempt, 25, true);
+	playInRush(attempt, 2.5);
 
 	expect(positionOf(attempt, "cart")[2]).toBeGreaterThan(-1);
 	expect(poseOf(attempt, "reader: torso")).toEqual(before);
@@ -276,7 +275,7 @@ test("the Attempt ends once everything is at rest, and nothing moves afterwards"
 	const seconds = playUntilEnded(attempt);
 	expect(seconds).toBeLessThan(crossroads.tuning.longestAttempt);
 	const [poses, hash] = [structuredClone(attempt.poses()), attempt.hash()];
-	playFor(attempt, 20, true);
+	playInRush(attempt, 2);
 
 	expect(attempt.phase).toBe("Ended");
 	expect(attempt.poses()).toEqual(poses);
@@ -301,9 +300,9 @@ test("an Attempt in which something never stops ends at the cap of game time", a
 	const scenario = cartHeadingForPerson({ mass: 1000, speed: 1 });
 	const attempt = await start({ ...scenario, people: [], tuning: { ...scenario.tuning, longestAttempt: 3 } });
 
-	playFor(attempt, 29.5, true);
+	playInRush(attempt, 2.95);
 	expect(attempt.phase).toBe("Rush");
-	playFor(attempt, 1, true);
+	playInRush(attempt, 0.1);
 	expect(attempt.phase).toBe("Ended");
 });
 

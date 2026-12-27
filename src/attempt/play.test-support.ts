@@ -2,18 +2,26 @@ import { onTestFinished } from "vitest";
 import { crossroads } from "../scenarios/crossroads";
 import { type Pose, UNROTATED } from "../physics/pose";
 import { box, type Vector } from "../physics/shapes";
-import { type Attempt, createAttempt } from "./attempt";
+import { type Attempt, createAttempt, type InputLog, rerunAttempt } from "./attempt";
 import type { Scenario } from "./scenario";
 
 // How the tests set up and play an Attempt, and read what a player could see of it.
+
+export const BARRIER = "roadworks barrier";
+export const TRUCK_HALF_WIDTH = 1.25;
 
 /** Creates an Attempt and frees it when the test is over. */
 export async function start(scenario: Scenario): Promise<Attempt> {
 	return untilTestEnds(await createAttempt(scenario));
 }
 
+/** Re-runs an Attempt at the crossroads from its log, and frees it when the test is over. */
+export async function rerun(log: InputLog): Promise<Attempt> {
+	return untilTestEnds(await rerunAttempt(crossroads, log));
+}
+
 /** Frees an Attempt when the test is over. */
-export function untilTestEnds(attempt: Attempt): Attempt {
+function untilTestEnds(attempt: Attempt): Attempt {
 	onTestFinished(() => attempt.destroy());
 	return attempt;
 }
@@ -21,6 +29,17 @@ export function untilTestEnds(attempt: Attempt): Attempt {
 /** Lets real time pass as the shell does, 60 frames a second. */
 export function playFor(attempt: Attempt, realSeconds: number, gesture: boolean): void {
 	for (let frame = 0; frame < realSeconds * 60; frame++) attempt.advance(1 / 60, gesture);
+}
+
+/** Plays some seconds of game time with a Gesture in progress, however fast Rush is. */
+export function playInRush(attempt: Attempt, gameSeconds: number): void {
+	playFor(attempt, gameSeconds / crossroads.tuning.rushRate, true);
+}
+
+/** Plays some seconds of game time without a Gesture, however slow Drift is. */
+export function playInDrift(attempt: Attempt, gameSeconds: number): void {
+	const { rushRate, driftFractionOfRush } = crossroads.tuning;
+	playFor(attempt, gameSeconds / (rushRate * driftFractionOfRush), false);
 }
 
 /** Breaks Stillness, does nothing more, and returns how much game time the Attempt took. */
