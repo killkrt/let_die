@@ -35,6 +35,7 @@ listenForCameraInput(canvas, { gesture, presence }, {
 
 let isRetrying = false;
 const controls = new Controls({
+	onRelease: () => attempt.release(),
 	onRetry: async () => {
 		if (isRetrying) return;
 		isRetrying = true;

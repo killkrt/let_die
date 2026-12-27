@@ -8,7 +8,7 @@ Read the milestone spec (sections "Outcome and Rating", "Interaction", "Testing 
 
 **Status:** ready-for-agent
 
-- [ ] A Release control (an icon) is available once Stillness is broken; after Release the Attempt runs at real speed until it ends.
+- [x] A Release control (an icon) is available once Stillness is broken; after Release the Attempt runs at real speed until it ends.
 - [ ] The core reports the Released phase and refuses any Action after Release; the step of Release is written to the input log.
 - [ ] A won Attempt gets a Rating from 1 to 5 using the starting formula in the spec: 5, minus 1 per Injured person, minus 2 per Dead Bystander, minus 1 per Action beyond the first, never below 1. A lost Attempt has no Rating.
 - [ ] The Rating is shown as icons, without words, together with the outcome list.
@@ -21,3 +21,5 @@ Read the milestone spec (sections "Outcome and Rating", "Interaction", "Testing 
 - [ ] Automated tests at the Attempt core cover: Release runs to Ended at real speed; Actions refused after Release; every case of the Rating formula (Injured Endangered, Dead Bystander, extra Actions, floor of 1, no Rating when lost); re-running from the input log reproduces the Attempt exactly.
 
 ## Comments
+
+**2026-12-27, agent.** The owner asked for the Release control early, so it was built right after ticket 04: the icon, the Released phase, and `releasedRate` in the Scenario's `tuning`, with tests that it runs to Ended at real speed and gives the same Harm and hash as waiting. Still to do here for Release: refuse Actions after it, and write its step to the input log (neither exists before ticket 05).

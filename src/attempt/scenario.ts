@@ -107,6 +107,8 @@ export interface Tuning {
 	readonly rushRate: number;
 	/** Speed of time during Drift, as a fraction of `rushRate`. */
 	readonly driftFractionOfRush: number;
+	/** Speed of time after Release, relative to real speed. */
+	readonly releasedRate: number;
 	/** How far a pointer must move to count as a Gesture, in CSS pixels. Less is a tremble. */
 	readonly gestureThreshold: number;
 	/** How long a Gesture lasts after the last movement, in real seconds, so that a slow drag does not flicker into Drift. */

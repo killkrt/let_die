@@ -270,6 +270,7 @@ export const crossroads: Scenario = {
 	tuning: {
 		rushRate: 0.1,
 		driftFractionOfRush: 0.5,
+		releasedRate: 1,
 		gestureThreshold: 3,
 		gestureGrace: 0.25,
 		strikeThreshold: 0.5,

@@ -45,12 +45,17 @@ body {
 	stroke-linejoin: round;
 }
 
-#controls .head {
+#controls .head,
+#controls .filled {
 	fill: currentColor;
+}
+
+#controls .head {
 	stroke: none;
 }
 
 #retry,
+#release,
 #ending {
 	position: absolute;
 	border-radius: 28px;
@@ -60,6 +65,14 @@ body {
 
 #retry {
 	top: 0;
+}
+
+#release {
+	bottom: 0;
+}
+
+#retry,
+#release {
 	right: 0;
 	width: 56px;
 	height: 56px;

@@ -4,7 +4,7 @@ import type { BodyPart, Person, Scenario, SceneObject, Tuning } from "./scenario
 import { createSimulation, STEPS_PER_SECOND } from "./simulation";
 import { wheelPart } from "./wheels";
 
-export type Phase = "Stillness" | "Drift" | "Rush" | "Ended";
+export type Phase = "Stillness" | "Drift" | "Rush" | "Released" | "Ended";
 export type Harm = "Unharmed" | "Injured" | "Dead";
 export type Outcome = "won" | "lost";
 
@@ -31,6 +31,8 @@ export interface Attempt {
 	poses(): readonly Pose[];
 	/** Lets real time pass, with or without a Gesture in progress during it. */
 	advance(realSeconds: number, gesture: boolean): void;
+	/** Lets the rest play out at real speed. There is no way back, and nothing to Release before Stillness is broken. */
+	release(): void;
 	/** What has happened to each person so far, in the order of the Scenario. */
 	harms(): readonly PersonHarm[];
 	/** Whether the Endangered were saved. Undefined until the Attempt has ended. */
@@ -68,12 +70,13 @@ export async function createAttempt(scenario: Scenario): Promise<Attempt> {
 		poses: () => latest.map((pose, index) => poseBetween(previous[index] ?? pose, pose, pending)),
 		advance(realSeconds, gesture) {
 			if (phase === "Ended") return;
-			if (gesture) phase = "Rush";
-			else if (phase === "Rush") phase = "Drift";
+			if (phase !== "Released") {
+				if (gesture) phase = "Rush";
+				else if (phase === "Rush") phase = "Drift";
+			}
 			if (phase === "Stillness") return;
 
-			const rate = phase === "Rush" ? tuning.rushRate : tuning.rushRate * tuning.driftFractionOfRush;
-			pending += realSeconds * rate * STEPS_PER_SECOND;
+			pending += realSeconds * timeRate(phase, tuning) * STEPS_PER_SECOND;
 			while (pending >= 1) {
 				pending -= 1;
 				simulation.step();
@@ -87,6 +90,9 @@ export async function createAttempt(scenario: Scenario): Promise<Attempt> {
 				}
 			}
 		},
+		release() {
+			if (phase === "Drift" || phase === "Rush") phase = "Released";
+		},
 		harms,
 		get outcome() {
 			if (phase !== "Ended") return undefined;
@@ -96,6 +102,18 @@ export async function createAttempt(scenario: Scenario): Promise<Attempt> {
 		hash: () => simulation.hash(),
 		destroy: () => simulation.destroy(),
 	};
+}
+
+/** The speed of time while it flows, relative to real speed. */
+function timeRate(phase: Exclude<Phase, "Stillness" | "Ended">, tuning: Tuning): number {
+	switch (phase) {
+		case "Drift":
+			return tuning.rushRate * tuning.driftFractionOfRush;
+		case "Rush":
+			return tuning.rushRate;
+		case "Released":
+			return tuning.releasedRate;
+	}
 }
 
 function harmFrom(impact: number, { injuredThreshold, deadThreshold }: Tuning): Harm {

@@ -315,6 +315,47 @@ test("left alone at the crossroads, the Attempt also ends at the cap when that c
 	expect(harmsOf(attempt)).toMatchObject({ pedestrian: "Dead", diner: "Unharmed" });
 });
 
+test("after Release time flows at real speed, with or without a Gesture", async () => {
+	const attempt = await start({ ...crossroads, people: [strollerAlongX({ speed: 1, distance: 100 })] });
+	const walked = () => positionOf(attempt, "stroller: head")[0];
+	attempt.advance(1 / 60, true);
+
+	attempt.release();
+	expect(attempt.phase).toBe("Released");
+	playFor(attempt, 2, false);
+	expect(walked()).toBeCloseTo(2, 1);
+	playFor(attempt, 2, true);
+	expect(walked()).toBeCloseTo(4, 1);
+	expect(attempt.phase).toBe("Released");
+});
+
+test("there is nothing to Release during Stillness", async () => {
+	const attempt = await start(crossroads);
+	const before = structuredClone(attempt.poses());
+
+	attempt.release();
+	playFor(attempt, 2, false);
+
+	expect(attempt.phase).toBe("Stillness");
+	expect(attempt.poses()).toEqual(before);
+});
+
+test("Release runs to the end and changes nothing but the time it takes", async () => {
+	const waited = await start(crossroads);
+	playUntilEnded(waited);
+	const released = await start(crossroads);
+	released.advance(1 / 60, true);
+	released.release();
+
+	playFor(released, crossroads.tuning.longestAttempt, false);
+	expect(released.phase).toBe("Ended");
+	expect(harmsOf(released)).toEqual(harmsOf(waited));
+	expect(released.hash()).toBe(waited.hash());
+
+	released.release();
+	expect(released.phase).toBe("Ended");
+});
+
 test("a retry starts from exactly the same Stillness and, without Actions, ends exactly the same way", async () => {
 	const play = async () => {
 		const attempt = await createAttempt(crossroads);

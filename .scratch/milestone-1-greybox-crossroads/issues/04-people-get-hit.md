@@ -35,3 +35,5 @@ Read the milestone spec (sections "People and Harm", "Outcome and Rating", "Scen
 - The hash must not be compared during Stillness: until the first step, the engine leaves some values of the wheels unset.
 - Checked in desktop Chrome with the mouse, with 25 retries in a row. Not tried on a phone and not published.
 - For ticket 05: a truck or car that leaves the edge of the world falls until the cap. A bin (15 kg) must hit a person at more than about 3.2 m/s to knock them over.
+
+**2026-12-27, agent.** Published at <https://killkrt.github.io/let_die/> at the owner's request, for the check on an iPhone.
