@@ -27,7 +27,7 @@ Something visible in the Scenario that hints at the Catastrophe or at who is End
 _Avoid_: Hint, tip, marker
 
 **Harm**:
-What the Catastrophe, or the player's own Actions, did to a person by the end of an Attempt: Unharmed, Injured or Dead.
+What the Catastrophe, or the player's own Actions, did to a person: Unharmed, Injured or Dead. Harm can only worsen during an Attempt, and what counts is where it stands at the end.
 _Avoid_: Damage, health, status
 
 **Action**:
