@@ -4,7 +4,7 @@ Label: wayfinder:map
 
 ## Destination
 
-Everything needed to write the milestone 2 spec: Scenario 1 (the crossroads) in its photorealistic version — environment, objects, vehicles and people — running on powerful recent phones and on desktop. The map is clear when nothing is left to decide before `/to-spec`; the spec itself is written only after milestone 1 is signed off.
+Everything needed to write the milestone 2 spec: Scenario 1 (the crossroads) in its photorealistic version — environment, objects, vehicles and people — running on powerful recent iPhones and on desktop. The map is clear when nothing is left to decide before `/to-spec`; the spec itself is written only after milestone 1 is signed off.
 
 ## Notes
 
@@ -21,7 +21,7 @@ Steers given by the owner while charting (2026-12-27). They frame every ticket; 
 - **Harm is shown plainly.** The owner wants blood and wounds on people; how they look is still open.
 - **Ready-made assets, free only.** No money is spent on assets or tools. Assets may be improved by AI tools running locally on the owner's computer (MacBook Air M4, 24 GB of memory, about 11 GB of free disk when charted; Blender and LM Studio are installed).
 - **The agent assembles, the owner judges.** The scene is put together and lit through scripts; the owner looks at the result and says what to change.
-- **Powerful recent phones.** High-end iPhone and Android phones of the last few years, plus desktop (as in ADR 0002).
+- **Powerful recent iPhones.** High-end iPhones of the last few years, plus desktop. Android phones left the targets on 2026-12-27: the owner has none to test on (see "What the owner's phones support").
 - **Physics follows the models.** Physical shapes are adapted to the realistic models; Scenario 1 is then tuned again and its reference result pinned again.
 - **Gate.** Nothing heavy is built or tried before the owner's verdict in milestone 1's ticket 07. While milestone 1 tickets are in progress, any prototype stays on its own branch and worktree.
 
@@ -40,6 +40,7 @@ Research findings live on throwaway `research/<name>` branches, in `docs/researc
 - [The place and the light](issues/08-the-place-and-the-light.md): a lived-in brick town of northern continental Europe, no particular country; late spring or summer, mid-morning sun behind the Opening View, an ordinary quiet morning; bright overcast is the agreed fallback if real shadows are too heavy on phones; reference pictures agreed.
 - [How Harm looks](issues/09-how-harm-looks.md): blood without open wounds, shown at the strike and identically in the Replay; dirt on a fallen Unharmed person, blood from Injured up, a spreading pool for Dead; no tint on bodies, colours only in the outcome icons; one camera limit for everyone; adults only, an 18+ game with a symbols-only warning before play; spray is left to the prototype.
 - [Who the people are](issues/14-who-the-people-are.md): invented people only, from Microsoft Rocketbox's 40 adults (MIT), MakeHuman in reserve; a starting cast of six is named; no scans of real persons; AI retouch of textures as a trial; if they look false from 3 m the people are improved first, and if that fails the owner decides then.
+- [What the owner's phones support](issues/15-what-the-owners-phones-support.md): the owner's iPhone 17 and Mac accept every compressed texture format, including the high-range one for lightmaps (decoded and read back), and textures up to 16384; the owner has no Android phone and took Android out of the targets.
 
 ## Not yet specified
 
@@ -53,7 +54,7 @@ Research findings live on throwaway `research/<name>` branches, in `docs/researc
 - **Trees, signs and signals.** Whether the street gets trees in leaf (heavy on phones), and where invented road signs and traffic lights come from; no free model of either was searched for. Waits on a first look.
 - **Icons on a realistic scene.** Whether the controls and the aim preview need a new look.
 - **The greybox afterwards.** Whether the plain-shapes view is kept as a tool.
-- **ADR 0002's consequences.** "Baked light by script" found that the ADR's "lit by light probes" no longer matches three.js r188 (a probe grid computed in the browser replaces the old probe). The ADR is updated once the light split is chosen, after "A first look at the crossroads".
+- **ADR 0002's consequences.** "Baked light by script" found that the ADR's "lit by light probes" no longer matches three.js r188 (a probe grid computed in the browser replaces the old probe). The ADR is updated once the light split is chosen, after "A first look at the crossroads". With Android out of the targets, the ADR's reason about Samsung phones no longer applies and its "every powerful modern phone" overstates the aim; the same update should say so.
 
 ## Out of scope
 
@@ -61,5 +62,6 @@ Research findings live on throwaway `research/<name>` branches, in `docs/researc
 - New Scenarios, a Scenario menu.
 - WebGPU (ADR 0002).
 - Mid-range, old or low-end phones.
+- Android phones: the owner has none to test on, so nothing is promised or checked there (decided in "What the owner's phones support").
 - Paid assets, paid tools, commissioned art.
 - Accounts, servers, analytics, monetisation.

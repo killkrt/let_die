@@ -90,3 +90,5 @@ For the owner to judge while playing, not changed:
 - The car saves the pedestrian by little: it delays the truck by about 0.15 s and the truck passes some 11 cm from them. It can look like luck.
 - The truck only clips the pedestrian when nothing is done: started 10 cm further west, they would be missed.
 - A badly placed barrier rarely sends the truck towards the kerb. Mostly the truck just misses it.
+
+**2026-12-27, agent (from milestone 2's map, ticket "What the owner's phones support").** The owner has no Android phone, so the owner check above that asks for a match on an Android phone cannot be done as written. For milestone 2 the owner took Android out of the targets. Whether this milestone's check drops Android too, or waits for a borrowed phone, is the owner's call and was not asked.
