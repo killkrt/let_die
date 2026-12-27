@@ -6,7 +6,7 @@ Read the milestone spec (sections "Shape", "Scenario 1: the crossroads", "Intera
 
 **Blocked by:** 01 (Deterministic physics proof and online check page).
 
-**Status:** ready-for-human
+**Status:** resolved
 
 - [x] Scenario 1 is described as data separate from the rules: bodies and shapes, the six people and where they stand, the Opening View, camera limits and tuning values, following the starting layout in the spec.
 - [x] The Attempt core is created from that Scenario, reports the Stillness phase and the pose of every body, and knows nothing about graphics or input devices.
@@ -33,3 +33,5 @@ Read the milestone spec (sections "Shape", "Scenario 1: the crossroads", "Intera
 **2026-12-27, agent.** Published at <https://killkrt.github.io/let_die/>, approved by the owner. Still open: the owner tries it on a real phone (one-finger orbit, pinch, rotate-device icon).
 
 **2026-12-27, agent.** The owner tried the ticket 03 build on an iPhone: dragging and two-finger zoom work. The rotate-device icon was not mentioned, so that is the only check still open here.
+
+**2026-12-27, agent.** The owner saw the rotate-device icon work on an iPhone 17. Nothing is left to check here.

@@ -6,7 +6,7 @@ Read the whole milestone spec, especially "Scenario 1: the crossroads", "Testing
 
 **Blocked by:** 06 (Release, Rating and Replay).
 
-**Status:** ready-for-human
+**Status:** resolved
 
 - [x] With no Action, at least one Endangered ends up Dead.
 - [x] At least two different winning lines exist, each using a single Action; each is captured as an input log and covered by an automated test asserting the win and its Rating.
@@ -15,9 +15,9 @@ Read the whole milestone spec, especially "Scenario 1: the crossroads", "Testing
 - [x] A full Attempt lasts roughly a minute of real time with the tuned Drift and Rush rates.
 - [x] A reference hash for a fixed input log on the tuned Scenario is pinned in the automated suite, and the check page runs that same log.
 - [x] The automated suite passes and runs in well under a minute.
-- [ ] Every user story in the spec holds on the published GitHub Pages build; any that does not is listed under this ticket's Comments.
-- [ ] Owner check: the check page reports a match for the tuned Scenario on an iPhone and a desktop browser; devices and browser versions are recorded under Comments.
-- [ ] Owner check: the owner plays the published build on a phone and records under Comments whether the time rules feel right, which numbers were changed, and whether the game is worth its photorealistic version.
+- [x] Every user story in the spec holds on the published GitHub Pages build; any that does not is listed under this ticket's Comments.
+- [x] Owner check: the check page reports a match for the tuned Scenario on an iPhone and a desktop browser; devices and browser versions are recorded under Comments.
+- [x] Owner check: the owner plays the published build on a phone and records under Comments whether the time rules feel right, which numbers were changed, and whether the game is worth its photorealistic version.
 - [x] The glossary and ADRs are updated for anything this milestone taught that changes a term or a recorded decision.
 
 ## Comments
@@ -94,3 +94,26 @@ For the owner to judge while playing, not changed:
 **2026-12-27, agent (from milestone 2's map, ticket "What the owner's phones support").** The owner has no Android phone, so the owner check above that asks for a match on an Android phone cannot be done as written. For milestone 2 the owner took Android out of the targets. Whether this milestone's check drops Android too, or waits for a borrowed phone, is the owner's call and was not asked.
 
 **2026-12-27, owner.** The Android check is dropped from this milestone. That outcomes are identical on Android stays unproven, and ADR 0001 says so.
+
+**2026-12-27, owner (written down by the agent).** Signed off. The owner played the published build (commit `87f14d0`) on a Mac and on an iPhone 17.
+
+- **Worth its photorealistic version:** yes, as it is.
+- **Struck bodies on mannequins (story 54):** believable.
+- **Numbers:** none changed after playing.
+- **Speed of time:** on the desktop the owner did not notice time going faster when touching. See below.
+- **Aiming on the phone:** the finger covers the place an object is being dragged to. The owner suggests putting the anchor icon slightly below, or finding another solution.
+- Both remarks go to milestone 2; the owner chose to close this milestone without fixing them.
+
+*Check page*, a match on both, as reported by the owner:
+
+| Device | System | Browser |
+| --- | --- | --- |
+| iPhone 17 | iOS version not recorded | DuckDuckGo, version not recorded this time (27.3 in milestone 2's "What the owner's phones support") |
+| MacBook Air M4 | macOS 27.3.1 | Firefox 162.0.2 (read from the installed app) |
+
+*User stories.* On the iPhone the owner confirmed the rotate-device icon (8), the freeze when switching app (17) and aiming by finger (25); 51 and 52 hold too. No other story was reported as failing. Two hold only in part:
+
+- 11 (time flows faster while moving the camera): it does, but the owner did not feel it.
+- 26 (seeing a preview of the aim while dragging): on a phone the finger hides the preview of a position.
+
+*The speed of time, measured by the agent* in desktop Chrome with a mouse, on a local build of the same code. The truck moved at about 1 m/s in Drift and 1.8 to 2.1 m/s while dragging, so Rush works as specified. A click gives 0.3 s of Rush; holding the button still, or moving the mouse without pressing, gives none.
