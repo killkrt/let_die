@@ -26,6 +26,8 @@ const at = (x: number, y: number, z: number, rotation: Rotation = UNROTATED): Po
 
 const FACING_PLUS_X: Rotation = [0, SQRT_HALF, 0, SQRT_HALF];
 const FACING_MINUS_X: Rotation = [0, -SQRT_HALF, 0, SQRT_HALF];
+/** 15 degrees, which brings the end towards +x nearer to the truck. */
+const SLIGHTLY_TURNED: Rotation = [0, 0.13, 0, Math.sqrt(1 - 0.13 * 0.13)];
 
 // The slope climbs 11 m over 60 m of ground, which makes exactly 61 m of street.
 const SLOPE_FOOT_Z = -16;
@@ -101,7 +103,7 @@ const truck: SceneObject = {
 		part("glass", box(1.05, 0.38, 0.03), [0, 2.35, 3.86]),
 	],
 	pose: onSlope(-2, 50),
-	movable: { mass: 9000, rolling: { wheels: wheels(0.5, 0.15, 1.1, [-2.7, -1.5, 2.8]), speed: 10, resistance: 0.2 } },
+	movable: { mass: 9000, rolling: { wheels: wheels(0.5, 0.15, 1.1, [-2.7, -1.5, 2.8]), speed: 9, resistance: 0.9 } },
 };
 
 const car: SceneObject = {
@@ -112,7 +114,7 @@ const car: SceneObject = {
 		part("car", box(0.78, 0.03, 0.95), [0, 1.48, -0.25]),
 	],
 	pose: at(30, 0, -1.6, FACING_MINUS_X),
-	movable: { mass: 1800, rolling: { wheels: wheels(0.33, 0.12, 0.82, [-1.3, 1.3]), speed: 10, brakesAt: 3.7, steering: 0.6 } },
+	movable: { mass: 2500, rolling: { wheels: wheels(0.33, 0.12, 0.82, [-1.3, 1.3]), speed: 10, brakesAt: 3.7, steering: 0.6 } },
 };
 
 const van: SceneObject = {
@@ -150,7 +152,8 @@ const barrier: SceneObject = {
 		part("barrier", box(1.5, 0.15, 0.4), [0, 0.15, 0]),
 		part("barrier", box(1.5, 0.4, 0.15), [0, 0.7, 0]),
 	],
-	pose: at(2.2, 0, -13),
+	// Askew, so that it catches the truck by the corner nearest the open street and swings it that way.
+	pose: at(2.2, 0, -13, SLIGHTLY_TURNED),
 	movable: { mass: 2500 },
 };
 
@@ -195,9 +198,9 @@ const people: Person[] = [
 		id: "pedestrian",
 		role: "Endangered",
 		posture: "standing",
-		pose: at(-0.9, 0, -8.5, FACING_MINUS_X),
+		pose: at(-0.8, 0, -8.5, FACING_MINUS_X),
 		// Slow enough to still be in front of the truck when it gets there; ends at the kerb.
-		walk: { speed: 0.5, distance: 2.7 },
+		walk: { speed: 0.5, distance: 2.8 },
 	},
 	{ id: "diner", role: "Endangered", posture: "seated", pose: DINER },
 	{ id: "waiting at the kerb", role: "Bystander", posture: "standing", pose: at(-4.8, KERB, -8.5, FACING_PLUS_X) },
@@ -214,8 +217,9 @@ const people: Person[] = [
 
 const actions: Action[] = [
 	{ kind: "swerve", objects: [car.id] },
-	// Level road between the foot of the slope and the crossing.
-	{ kind: "push", objects: [barrier.id], area: { min: [-2.5, -15], max: [2.5, -10.5] } },
+	// Level road between the crossing and just short of the slope, where the truck still pitches. No further west than the middle of the truck's lane:
+	// from there it would shove the pedestrian instead of turning the truck.
+	{ kind: "push", objects: [barrier.id], area: { min: [-2, -14.25], max: [2.5, -10.5] } },
 	{ kind: "roll", objects: bins.map(({ id }) => id), speed: 5 },
 ];
 

@@ -1,10 +1,11 @@
 import { expect, test } from "vitest";
 import { crossroads } from "../scenarios/crossroads";
 import { UNROTATED } from "../physics/pose";
-import type { Vector } from "../physics/shapes";
+import { cylinder, type Vector } from "../physics/shapes";
 import { createAttempt } from "./attempt";
 import { cartHeadingForPerson, harmsOf, playFor, playUntilEnded, poseOf, positionOf, start } from "./play.test-support";
 import type { Person, Scenario, SceneObject } from "./scenario";
+import { AXLE } from "./wheels";
 
 const facingPlusX = [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const;
 const TRUCK_HALF_LENGTH = 3.85;
@@ -96,7 +97,7 @@ test("the truck rolls down the slope and through the crossing, keeping to its si
 		expect(x).toBeCloseTo(startX, 1);
 		previousZ = z;
 	}
-	playFor(attempt, 7, true);
+	playFor(attempt, 17, true);
 
 	// Past the crossing, which is centred on z = -8.5, and down on the level street.
 	const [, y, z] = positionOf(attempt, "truck");
@@ -111,7 +112,7 @@ test("the car drives straight along the cross street", async () => {
 	playFor(attempt, 30, true);
 	const [x, y, z] = positionOf(attempt, "car");
 	expect(x).toBeCloseTo(0, 0);
-	expectNear([y, z], [0, -1.6], 2);
+	expectNear([y, z], [0, -1.6], 1);
 });
 
 test("the pedestrian is still in the truck's way when it reaches the crossing", async () => {
@@ -282,6 +283,20 @@ test("the Attempt ends once everything is at rest, and nothing moves afterwards"
 	expect(attempt.hash()).toBe(hash);
 });
 
+test("something round that is knocked over rolls to a stop, and does not keep the Attempt going", async () => {
+	const scenario = cartHeadingForPerson({ mass: 1000, speed: 3, brakesAt: 1 });
+	const barrel: SceneObject = {
+		id: "barrel",
+		parts: [{ shape: cylinder(0.3, 0.45), material: "furniture", pose: { position: [0, 0.45, 0], rotation: AXLE } }],
+		pose: { position: [0, 0, 0], rotation: UNROTATED },
+		movable: { mass: 20 },
+	};
+	const attempt = await start({ ...scenario, objects: [...scenario.objects, barrel], people: [] });
+
+	expect(playUntilEnded(attempt)).toBeLessThan(crossroads.tuning.longestAttempt / 2);
+	expect(positionOf(attempt, "barrel")[2]).toBeGreaterThan(1);
+});
+
 test("an Attempt in which something never stops ends at the cap of game time", async () => {
 	const scenario = cartHeadingForPerson({ mass: 1000, speed: 1 });
 	const attempt = await start({ ...scenario, people: [], tuning: { ...scenario.tuning, longestAttempt: 3 } });
@@ -310,9 +325,9 @@ test("doing nothing at the crossroads loses: the truck leaves both Endangered De
 });
 
 test("left alone at the crossroads, the Attempt also ends at the cap when that comes first", async () => {
-	const attempt = await start({ ...crossroads, tuning: { ...crossroads.tuning, longestAttempt: 4.5 } });
+	const attempt = await start({ ...crossroads, tuning: { ...crossroads.tuning, longestAttempt: 5.3 } });
 
-	expect(playUntilEnded(attempt)).toBeCloseTo(4.5, 1);
+	expect(playUntilEnded(attempt)).toBeCloseTo(5.3, 1);
 	expect(harmsOf(attempt)).toMatchObject({ pedestrian: "Dead", diner: "Unharmed" });
 });
 

@@ -1,5 +1,6 @@
-import { runProofScene } from "../proof/proof-scene";
-import { REFERENCE_HASH } from "../proof/reference";
+import { rerunAttempt } from "../attempt/attempt";
+import { crossroads } from "../scenarios/crossroads";
+import { REFERENCE_HASH, REFERENCE_LOG } from "./reference";
 
 type State = "match" | "mismatch" | "error";
 
@@ -19,7 +20,7 @@ element("reference-hash").textContent = REFERENCE_HASH;
 element("browser").textContent = navigator.userAgent;
 
 try {
-	const { hash } = await runProofScene();
+	const hash = (await rerunAttempt(crossroads, REFERENCE_LOG)).hash();
 	if (hash === REFERENCE_HASH) show("match", "✓ Match", hash);
 	else show("mismatch", "✗ Mismatch", hash);
 } catch (error) {

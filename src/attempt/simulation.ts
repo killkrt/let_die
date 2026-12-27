@@ -18,8 +18,11 @@ export const STEPS_PER_SECOND = 120;
 /** How much bodies grip what they slide on. */
 const FRICTION = 0.6;
 
-/** How much something sent rolling grips: its wheels are not simulated, so it slides as if on ice. */
-const ROLLING_FRICTION = 0.02;
+/** How much something sent rolling grips: its wheels are not simulated, so it slides easily instead, for a few metres. */
+const ROLLING_FRICTION = 0.15;
+
+/** Drag on the spin of whatever has no wheels, so that something round does not roll for ever. */
+const SPIN_DAMPING = 2;
 
 /** A body that stays slower than this for half a second is at rest, in metres per second. */
 const REST_SPEED = 0.1;
@@ -137,6 +140,7 @@ function createBody(jolt: JoltModule, system: Jolt.PhysicsSystem, { id, parts, p
 	if (movable) {
 		settings.mOverrideMassProperties = jolt.EOverrideMassProperties_CalculateInertia;
 		settings.mMassPropertiesOverride.mMass = movable.mass;
+		if (!movable.rolling) settings.mAngularDamping = SPIN_DAMPING;
 	}
 	if (movable?.rolling) {
 		settings.mLinearVelocity.Set(...rotate(pose.rotation, [0, 0, movable.rolling.speed]));

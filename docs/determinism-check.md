@@ -1,6 +1,6 @@
 # Determinism check
 
-Every Attempt must play out identically on every device ([ADR 0001](adr/0001-deterministic-jolt-physics-decides-outcomes.md)). The check runs a small proof scene (a ball hitting a pile of crates, a sled hitting a jointed mannequin) for 600 steps of 1/120 s, hashes the physics state Jolt saves at the end, and compares it with the reference in `src/proof/reference.ts`.
+Every Attempt must play out identically on every device ([ADR 0001](adr/0001-deterministic-jolt-physics-decides-outcomes.md)). The check plays a whole Attempt at the crossroads from a fixed input log, hashes the physics state Jolt saves at the end, and compares it with the reference. The log and the hash are in `src/check/reference.ts`; the automated suite plays the same log. It uses all three Actions, strikes people and Releases, so it covers everything the physics is made of: vehicles, steering, jointed bodies, sliding and collisions.
 
 ## On one machine
 
@@ -26,9 +26,9 @@ If a push starts no run, as happened with the very first one, start it by hand: 
 
 ## Changing the reference
 
-The hash changes when the proof scene, the step size or the Jolt build changes. If that was the intention:
+The hash changes with the crossroads (its layout and its numbers), the rules that move things, the step size or the Jolt build. If that was the intention:
 
-1. Put the new hash, shown by the failing test, in `src/proof/reference.ts`.
+1. Put the new hash, shown by the failing test, in `src/check/reference.ts`.
 2. Say why it changed in the commit message.
 3. Publish and repeat the check across devices.
 

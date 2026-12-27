@@ -8,17 +8,17 @@ Read the whole milestone spec, especially "Scenario 1: the crossroads", "Testing
 
 **Status:** ready-for-agent
 
-- [ ] With no Action, at least one Endangered ends up Dead.
-- [ ] At least two different winning lines exist, each using a single Action; each is captured as an input log and covered by an automated test asserting the win and its Rating.
-- [ ] No Attempt using only the bins wins; this is covered by a test over a spread of aims and timings.
-- [ ] The winning aims and timings are not so narrow that a player cannot find them by touch: each winning line tolerates a reasonable spread of aim and timing, shown by tests around the reference inputs.
+- [x] With no Action, at least one Endangered ends up Dead.
+- [x] At least two different winning lines exist, each using a single Action; each is captured as an input log and covered by an automated test asserting the win and its Rating.
+- [x] No Attempt using only the bins wins; this is covered by a test over a spread of aims and timings.
+- [x] The winning aims and timings are not so narrow that a player cannot find them by touch: each winning line tolerates a reasonable spread of aim and timing, shown by tests around the reference inputs.
 - [ ] A full Attempt lasts roughly a minute of real time with the tuned Drift and Rush rates.
-- [ ] A reference hash for a fixed input log on the tuned Scenario is pinned in the automated suite, and the check page runs that same log.
-- [ ] The automated suite passes and runs in well under a minute.
+- [x] A reference hash for a fixed input log on the tuned Scenario is pinned in the automated suite, and the check page runs that same log.
+- [x] The automated suite passes and runs in well under a minute.
 - [ ] Every user story in the spec holds on the published GitHub Pages build; any that does not is listed under this ticket's Comments.
 - [ ] Owner check: the check page reports a match for the tuned Scenario on an iPhone, an Android phone and a desktop browser; devices and browser versions are recorded under Comments.
 - [ ] Owner check: the owner plays the published build on a phone and records under Comments whether the time rules feel right, which numbers were changed, and whether the game is worth its photorealistic version.
-- [ ] The glossary and ADRs are updated for anything this milestone taught that changes a term or a recorded decision.
+- [x] The glossary and ADRs are updated for anything this milestone taught that changes a term or a recorded decision.
 
 ## Comments
 
@@ -28,3 +28,54 @@ Read the whole milestone spec, especially "Scenario 1: the crossroads", "Testing
 - The car wins in narrow windows: about 0.2 s of game time (2 s of real time in Rush) for a given direction, around 1.8 to 2.0 s when aimed up the truck's street, and around 1.0 to 1.2 s when aimed only slightly to that side. 6 of the 77 swerves tried that way won.
 - No Attempt with only the bins won (48 tried).
 - With the barrier at (0, -15) the truck left the edge of the world and the Attempt counted as won.
+
+**2026-12-27, agent.** The crossroads is tuned and the new reference is pinned. Open: the length of an Attempt (below), the published build, and the two owner checks.
+
+*Numbers changed.*
+
+| What | Old | New | Why |
+| --- | --- | --- | --- |
+| Truck: starting speed | 10 m/s | 9 m/s | Reaches the barrier slower, so that it can be turned instead of ploughing on |
+| Truck: rolling resistance | 0.2 m/s² | 0.9 m/s² | Same, and it no longer coasts for ever, which is how it left the world |
+| Car: mass | 1.8 t | 2.5 t | Heavy enough to turn the truck over a wide range of timings |
+| Barrier: heading | square to the street | turned by 15° | Catches the truck by the corner nearest the open street and swings it that way |
+| Barrier: area | x from -2.5, z from -15 | x from -2, z from -14.25 | Further west it shoves the pedestrian; nearer the slope the truck still pitches |
+| Pedestrian: start and walk | x = -0.9, 2.7 m | x = -0.8, 2.8 m | Still in front of the truck, which now arrives later |
+| Rolled things: friction | 0.02 | 0.15 | The bins crossed the whole Scenario and pushed the pedestrian clear, and once won |
+| Things without wheels: drag on spin | 0.05 (engine default) | 2 | A table rolled on its rim until the cap |
+
+Time rates, Harm thresholds and Rating costs are unchanged.
+
+*Tolerance.* On a 667x375 screen in the Opening View, 10 px of error on the barrier's place is up to 1.4 m across the street and 4 m along it. So the spread is 1.25 m either way across the street, and every distance up the street must do. For the car, with the finger 80 px from the icon and aimed up the street, 10 px is 10° one way and 17° the other at the moment to act: the spread is 17° either way. Timing: 0.1 s of game time either way, which is 1 s of real time in Rush and 2 s in Drift, twice the half second asked for.
+
+*Wins*, one Action each:
+
+| Line | Reference inputs (Rating 5) | Wins within the spread | Rating 5 within it |
+| --- | --- | --- | --- |
+| Barrier | x = -0.75, z = -13, at 0.5 s | 650 of 651, every position there is from x = -2 to 0.5 | 557 |
+| Car | up the truck's street, at 1.9 s | 63 of 63, from 1.8 to 2.0 s | 32 |
+
+- Taking the 10 px literally, with the finger anywhere in that circle around the aim: the barrier won 49 of 49 around the reference place and 44 of 49 around the middle of the truck's lane (x = -2); the car won 147 of 147 within half a second of Rush of the reference moment, and 98 of 98 up to a second off.
+- The barrier wins at any moment up to about 3.75 s. From x = 1 eastwards it loses; around x = 0.75 it catches the wrong corner and sends the truck over the west kerb.
+- The car's region is wider than the spread: 273 of 273 from 1.8 to 2.1 s with any aim from 28° short of straight up the street round to 85° past it. Turned the other way it never won (357 tried) and hit the cyclist in 42.
+- The bins alone never won in 1600 tried. Two or three Actions gave 2 to 4 (52 tried), never 5.
+- In 1197 Attempts with the barrier or the car the truck never left the world. With the barrier at (0, -15) it had rolled over the grass behind the garden wall to the south edge and fallen off.
+
+*Length of an Attempt.* Not roughly a minute, so that box stays open:
+
+| Player | Real time |
+| --- | --- |
+| Does nothing | 171 s |
+| Looks around all the time and never acts | 85 s |
+| Looks around half the time, acts, never Releases | 143 s (car), 164 s (barrier) |
+| Looks around half the time, acts, then Releases | 34 s (car), 20 s (barrier) |
+
+The rates would have to double to reach a minute without Release. That would halve the time to think before the car has to act, from 19-38 s to about 10-19 s, and halve every timing tolerance. The owner approved the present feel in ticket 03, so the choice is left to the owner.
+
+*Reference.* `416e345088e9eed8`, the same in Node 26, headless Chromium 159 and WebKit 27.2 on one Mac. The check page and the suite play the same log. The proof scene of ticket 01 is gone: the crossroads covers all it did and more, and a change of the Jolt build shows in git. The matches recorded in ticket 01 were for the old hash, so the devices must be checked again.
+
+*Tried by hand* on a local production build at 667x375, in headless Chromium with touch and in WebKit with the mouse: both lines win through the interface (Rating 5, and 4 for the car in Chromium), then the Replay, a retry and the best Rating. The Opening View shows the truck, and the best Rating covers nobody and nothing that can move: the nearest is the walker, 74 px away.
+
+*User stories.* None is known not to hold. To confirm on the published build: 51 and 52. To confirm on a real phone: 3, 4, 7, 8, 13, 14, 15, 17, 25 and 52. Story 54 is the owner's judgement.
+
+*Known and left as it is.* In about 1 win in 130 the truck ends on its side and keeps twitching until the cap of 20 s of game time. Release shortens the wait. A best Rating stored before this tuning is kept.

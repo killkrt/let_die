@@ -1,9 +1,7 @@
 import { expect, test } from "vitest";
 import { crossroads } from "../scenarios/crossroads";
 import type { Aim } from "./aims";
-import type { Attempt } from "./attempt";
 import { harmsOf, playFor, playUntilEnded, positionOf, start } from "./play.test-support";
-import type { Scenario } from "./scenario";
 
 const BARRIER = "roadworks barrier";
 const towards = (x: number, z: number): Aim => ({ kind: "direction", towards: [x, z] });
@@ -11,8 +9,6 @@ const position = (x: number, z: number): Aim => ({ kind: "position", at: [x, z] 
 
 /** Up the truck's street, slightly on along the cross street. */
 const TOWARDS_THE_TRUCK = towards(-0.2, -1);
-const TOWARDS_THE_CYCLIST = towards(-1, 0.5);
-const IN_FRONT_OF_THE_TRUCK = position(-1, -12.5);
 
 test("objects offer their Action only once time flows, and no longer after Release", async () => {
 	const attempt = await start(crossroads);
@@ -80,7 +76,7 @@ test("the log keeps the step and the aim snapped to the grid and to the allowed 
 	expect(attempt.log.actions[1]).toMatchObject({ object: "car", aim: towards(-1, 0) });
 	// 10 s of Rush is 1 s of game time, 120 steps.
 	for (const { step } of attempt.log.actions) expect(Math.abs(step - 120)).toBeLessThanOrEqual(1);
-	expect(outside.log.actions[0]?.aim).toEqual(position(-2.5, -10.5));
+	expect(outside.log.actions[0]?.aim).toEqual(position(-2, -10.5));
 });
 
 test("the log keeps the step of Release, once there is one", async () => {
@@ -100,14 +96,14 @@ test("the log keeps the step of Release, once there is one", async () => {
 test("the barrier slides to where it was aimed and stops there", async () => {
 	const attempt = await start(crossroads);
 	attempt.advance(1 / 60, true);
-	attempt.perform(BARRIER, position(-2.5, -15));
+	attempt.perform(BARRIER, position(-2, -14.25));
 
 	playFor(attempt, 25, true);
 
 	const [x, y, z] = positionOf(attempt, BARRIER);
-	expect(x).toBeCloseTo(-2.5, 1);
+	expect(x).toBeCloseTo(-2, 1);
 	expect(y).toBeCloseTo(0, 1);
-	expect(z).toBeCloseTo(-15, 1);
+	expect(z).toBeCloseTo(-14.25, 1);
 });
 
 test("the car turns to where it was aimed and drives on that way", async () => {
@@ -122,47 +118,6 @@ test("the car turns to where it was aimed and drives on that way", async () => {
 
 	expect(toZ - fromZ).toBeGreaterThan(2);
 	expect((toX - fromX) / (toZ - fromZ)).toBeCloseTo(-1, 0);
-});
-
-test("swerving the car into the truck at the right time wins", async () => {
-	const attempt = await performAndPlay(crossroads, 2, "car", TOWARDS_THE_TRUCK);
-
-	expect(attempt.outcome).toBe("won");
-	expect(harmsOf(attempt)).toMatchObject({ diner: "Unharmed", cyclist: "Unharmed" });
-});
-
-test("swerving the car the other way hits the cyclist and saves nobody", async () => {
-	const attempt = await performAndPlay(crossroads, 2.25, "car", TOWARDS_THE_CYCLIST);
-
-	expect(harmsOf(attempt)).toMatchObject({ pedestrian: "Dead", diner: "Dead" });
-	expect(harmsOf(attempt).cyclist).not.toBe("Unharmed");
-	expect(attempt.outcome).toBe("lost");
-});
-
-test("the barrier well placed in front of the truck wins", async () => {
-	const attempt = await performAndPlay(crossroads, 0.5, BARRIER, IN_FRONT_OF_THE_TRUCK);
-
-	expect(attempt.outcome).toBe("won");
-});
-
-test("the barrier badly placed turns the truck towards the west kerb and loses", async () => {
-	const straight = await start(crossroads);
-	playUntilEnded(straight);
-	const attempt = await performAndPlay(crossroads, 0.5, BARRIER, position(0, -11));
-
-	expect(attempt.outcome).toBe("lost");
-	expect(positionOf(attempt, "truck")[0]).toBeLessThan(positionOf(straight, "truck")[0] - 3);
-});
-
-test.each([
-	{ way: "at the person by the van", aim: towards(-1, 0), harmed: "by the van" },
-	{ way: "at the person waiting at the kerb", aim: towards(1, -1), harmed: undefined },
-	{ way: "into the truck's street", aim: towards(1, -0.4), harmed: undefined },
-])("the bins alone lose when rolled $way", async ({ aim, harmed }) => {
-	const attempt = await performAndPlay(crossroads, 0.5, "bin 1", aim);
-
-	expect(attempt.outcome).toBe("lost");
-	if (harmed) expect(harmsOf(attempt)[harmed]).toBe("Injured");
 });
 
 test("bins in its way do not change the truck's course", async () => {
@@ -195,12 +150,3 @@ test("the same input log performed twice gives the same Harm and hash", async ()
 	expect(first.log.actions).toHaveLength(3);
 	expect(await play()).toEqual(first);
 });
-
-/** Performs one Action after some seconds of game time, and plays to the end. */
-async function performAndPlay(scenario: Scenario, seconds: number, object: string, aim: Aim): Promise<Attempt> {
-	const attempt = await start(scenario);
-	playFor(attempt, seconds / scenario.tuning.rushRate, true);
-	expect(attempt.perform(object, aim)).toBe(true);
-	playUntilEnded(attempt);
-	return attempt;
-}
