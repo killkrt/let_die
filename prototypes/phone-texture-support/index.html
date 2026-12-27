@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controllo texture</title>
+<style>
+	body { font-family: system-ui, sans-serif; margin: 16px; background: #111; color: #eee; }
+	#status { font-size: 22px; margin: 12px 0; }
+	pre { font-size: 12px; white-space: pre-wrap; word-break: break-word; color: #bbb; }
+</style>
+</head>
+<body>
+<div id="status">Sto leggendo i valori…</div>
+<pre id="values"></pre>
+<script>
+/*
+ * Throwaway check for the map ticket "What the owner's phones support".
+ * Reads what this browser's WebGL 2 accepts (texture sizes, compressed texture formats, high-range
+ * formats) and posts it to serve.py. Each probe is isolated: one that throws is reported, not fatal.
+ */
+const status = document.getElementById("status");
+const values = document.getElementById("values");
+const report = { id: Math.random().toString(36).slice(2, 10), stage: "start", errors: [] };
+
+function attempt(name, probe) {
+	try {
+		return probe();
+	} catch (error) {
+		report.errors.push(`${name}: ${error}`);
+		return null;
+	}
+}
+
+async function send(stage) {
+	report.stage = stage;
+	values.textContent = JSON.stringify(report, null, 1);
+	try {
+		const response = await fetch("/report", { method: "POST", body: JSON.stringify(report) });
+		return response.ok;
+	} catch {
+		return false;
+	}
+}
+
+function describeBrowser() {
+	return {
+		userAgent: navigator.userAgent,
+		platform: navigator.platform,
+		touchPoints: navigator.maxTouchPoints,
+		cores: navigator.hardwareConcurrency ?? null,
+		deviceMemory: navigator.deviceMemory ?? null,
+		screen: [screen.width, screen.height],
+		pixelRatio: window.devicePixelRatio,
+		language: navigator.language,
+	};
+}
+
+const LIMITS = [
+	"MAX_TEXTURE_SIZE", "MAX_CUBE_MAP_TEXTURE_SIZE", "MAX_3D_TEXTURE_SIZE", "MAX_ARRAY_TEXTURE_LAYERS",
+	"MAX_RENDERBUFFER_SIZE", "MAX_SAMPLES", "MAX_TEXTURE_IMAGE_UNITS", "MAX_COMBINED_TEXTURE_IMAGE_UNITS",
+	"MAX_VERTEX_UNIFORM_VECTORS", "MAX_FRAGMENT_UNIFORM_VECTORS", "MAX_DRAW_BUFFERS", "MAX_COLOR_ATTACHMENTS",
+];
+
+/** A 4x4 ASTC block of one flat colour ("void extent"); `hdr` stores the colour as half floats. */
+function astcBlock(hdr, r, g, b, a) {
+	const block = new Uint8Array(16);
+	block.set([0xfc, hdr ? 0xff : 0xfd, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
+	new DataView(block.buffer).setUint16(8, r, true);
+	new DataView(block.buffer).setUint16(10, g, true);
+	new DataView(block.buffer).setUint16(12, b, true);
+	new DataView(block.buffer).setUint16(14, a, true);
+	return block;
+}
+
+/** Uploads one 4x4 block in `format` and says whether the browser took it without an error. */
+function accepts(gl, format, bytes) {
+	const texture = gl.createTexture();
+	gl.bindTexture(gl.TEXTURE_2D, texture);
+	while (gl.getError() !== gl.NO_ERROR);
+	gl.compressedTexImage2D(gl.TEXTURE_2D, 0, format, 4, 4, 0, bytes);
+	const error = gl.getError();
+	gl.deleteTexture(texture);
+	return error === gl.NO_ERROR ? true : `error 0x${error.toString(16)}`;
+}
+
+/** Draws `texture` into a float buffer and reads one pixel back, so the decoded values can be seen. */
+function decoded(gl, texture) {
+	if (!gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) return "no float buffer to read from";
+	const compile = (type, source) => {
+		const shader = gl.createShader(type);
+		gl.shaderSource(shader, source);
+		gl.compileShader(shader);
+		return shader;
+	};
+	const program = gl.createProgram();
+	gl.attachShader(program, compile(gl.VERTEX_SHADER, `#version 300 es
+		void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }`));
+	gl.attachShader(program, compile(gl.FRAGMENT_SHADER, `#version 300 es
+		precision highp float; uniform sampler2D map; out vec4 colour;
+		void main() { colour = texture(map, vec2(0.5)); }`));
+	gl.linkProgram(program);
+	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return `shader: ${gl.getProgramInfoLog(program)}`;
+
+	const target = gl.createTexture();
+	gl.bindTexture(gl.TEXTURE_2D, target);
+	gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, 4, 4);
+	const buffer = gl.createFramebuffer();
+	gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
+	gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
+	if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return "float buffer incomplete";
+
+	gl.viewport(0, 0, 4, 4);
+	gl.useProgram(program);
+	gl.activeTexture(gl.TEXTURE0);
+	gl.bindTexture(gl.TEXTURE_2D, texture);
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+	gl.drawArrays(gl.TRIANGLES, 0, 3);
+	const pixel = new Float32Array(4);
+	gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, pixel);
+	gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+	return Array.from(pixel, (value) => Math.round(value * 1000) / 1000);
+}
+
+/** Uploads an ASTC block whose colour is (2, 0.5, 0.25): only a decoder with the HDR profile returns it. */
+function astcHdrDecode(gl, astc) {
+	const HALF = { two: 0x4000, half: 0x3800, quarter: 0x3400, one: 0x3c00 };
+	const texture = gl.createTexture();
+	gl.bindTexture(gl.TEXTURE_2D, texture);
+	while (gl.getError() !== gl.NO_ERROR);
+	gl.compressedTexImage2D(gl.TEXTURE_2D, 0, astc.COMPRESSED_RGBA_ASTC_4x4_KHR, 4, 4, 0, astcBlock(true, HALF.two, HALF.half, HALF.quarter, HALF.one));
+	const error = gl.getError();
+	if (error !== gl.NO_ERROR) return { upload: `error 0x${error.toString(16)}` };
+	return { upload: true, expected: [2, 0.5, 0.25, 1], read: decoded(gl, texture) };
+}
+
+function describeWebGL(gl) {
+	const found = {};
+	found.version = gl.getParameter(gl.VERSION);
+	found.shadingLanguage = gl.getParameter(gl.SHADING_LANGUAGE_VERSION);
+	found.vendor = gl.getParameter(gl.VENDOR);
+	found.renderer = gl.getParameter(gl.RENDERER);
+	const unmasked = gl.getExtension("WEBGL_debug_renderer_info");
+	if (unmasked) {
+		found.unmaskedVendor = gl.getParameter(unmasked.UNMASKED_VENDOR_WEBGL);
+		found.unmaskedRenderer = gl.getParameter(unmasked.UNMASKED_RENDERER_WEBGL);
+	}
+	found.limits = Object.fromEntries(LIMITS.map((name) => [name, gl.getParameter(gl[name])]));
+	found.limits.MAX_VIEWPORT_DIMS = Array.from(gl.getParameter(gl.MAX_VIEWPORT_DIMS));
+	const anisotropy = gl.getExtension("EXT_texture_filter_anisotropic");
+	found.maxAnisotropy = anisotropy ? gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : null;
+	found.extensions = gl.getSupportedExtensions();
+	return found;
+}
+
+function describeCompression(gl) {
+	const found = {};
+	const astc = gl.getExtension("WEBGL_compressed_texture_astc");
+	const etc = gl.getExtension("WEBGL_compressed_texture_etc");
+	const etc1 = gl.getExtension("WEBGL_compressed_texture_etc1");
+	const bptc = gl.getExtension("EXT_texture_compression_bptc");
+	const s3tc = gl.getExtension("WEBGL_compressed_texture_s3tc");
+	const pvrtc = gl.getExtension("WEBGL_compressed_texture_pvrtc") ?? gl.getExtension("WEBKIT_WEBGL_compressed_texture_pvrtc");
+	const rgtc = gl.getExtension("EXT_texture_compression_rgtc");
+
+	found.astc = astc ? { profiles: attempt("astc profiles", () => astc.getSupportedProfiles()) } : false;
+	if (astc) {
+		found.astc.ldrUpload = attempt("astc ldr", () => accepts(gl, astc.COMPRESSED_RGBA_ASTC_4x4_KHR, astcBlock(false, 0xffff, 0x8000, 0x4000, 0xffff)));
+		found.astc.hdrDecode = attempt("astc hdr", () => astcHdrDecode(gl, astc));
+	}
+	found.etc2 = etc ? { rgb8Upload: attempt("etc2 rgb", () => accepts(gl, etc.COMPRESSED_RGB8_ETC2, new Uint8Array(8))), rgba8Upload: attempt("etc2 rgba", () => accepts(gl, etc.COMPRESSED_RGBA8_ETC2_EAC, new Uint8Array(16))) } : false;
+	found.etc1 = Boolean(etc1);
+	found.bptc = bptc ? { bc7Upload: attempt("bc7", () => accepts(gl, bptc.COMPRESSED_RGBA_BPTC_UNORM_EXT, new Uint8Array(16).fill(0x01, 0, 1))), bc6hUpload: attempt("bc6h", () => accepts(gl, bptc.COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT_EXT, new Uint8Array(16).fill(0x03, 0, 1))) } : false;
+	found.s3tc = Boolean(s3tc);
+	found.pvrtc = Boolean(pvrtc);
+	found.rgtc = Boolean(rgtc);
+	found.formats = Array.from(gl.getParameter(gl.COMPRESSED_TEXTURE_FORMATS), (format) => `0x${format.toString(16)}`);
+	return found;
+}
+
+/** High-range choices that need no compression: what filters, what can be drawn into. */
+function describeHighRange(gl) {
+	const upload = (internal, format, type, data) => {
+		const texture = gl.createTexture();
+		gl.bindTexture(gl.TEXTURE_2D, texture);
+		while (gl.getError() !== gl.NO_ERROR);
+		gl.texImage2D(gl.TEXTURE_2D, 0, internal, 2, 2, 0, format, type, data);
+		const error = gl.getError();
+		gl.deleteTexture(texture);
+		return error === gl.NO_ERROR ? true : `error 0x${error.toString(16)}`;
+	};
+	return {
+		halfFloatUpload: attempt("rgba16f", () => upload(gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, new Uint16Array(16))),
+		rgb9e5Upload: attempt("rgb9e5", () => upload(gl.RGB9_E5, gl.RGB, gl.UNSIGNED_INT_5_9_9_9_REV, new Uint32Array(4))),
+		r11g11b10Upload: attempt("r11g11b10f", () => upload(gl.R11F_G11F_B10F, gl.RGB, gl.UNSIGNED_INT_10F_11F_11F_REV, new Uint32Array(4))),
+		floatLinear: Boolean(gl.getExtension("OES_texture_float_linear")),
+		drawToFloat: Boolean(gl.getExtension("EXT_color_buffer_float")),
+		drawToHalfFloat: Boolean(gl.getExtension("EXT_color_buffer_half_float")),
+	};
+}
+
+/** Really allocates one large texture; run last, after the first report is safely sent. */
+function allocates(gl, size) {
+	const texture = gl.createTexture();
+	gl.bindTexture(gl.TEXTURE_2D, texture);
+	while (gl.getError() !== gl.NO_ERROR);
+	gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, size, size);
+	gl.texSubImage2D(gl.TEXTURE_2D, 0, size - 1, size - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+	gl.finish();
+	const error = gl.getError();
+	gl.deleteTexture(texture);
+	return error === gl.NO_ERROR ? true : `error 0x${error.toString(16)}`;
+}
+
+async function run() {
+	report.browser = attempt("browser", describeBrowser);
+	const canvas = document.createElement("canvas");
+	const gl = attempt("webgl2", () => canvas.getContext("webgl2"));
+	report.webgl2 = Boolean(gl);
+	if (gl) {
+		report.webgl = attempt("webgl", () => describeWebGL(gl));
+		report.compression = attempt("compression", () => describeCompression(gl));
+		report.highRange = attempt("high range", () => describeHighRange(gl));
+	}
+	const sent = await send("values");
+	if (gl) {
+		report.allocation = {};
+		for (const size of [2048, 4096]) report.allocation[size] = attempt(`allocate ${size}`, () => allocates(gl, size));
+		report.contextLost = gl.isContextLost();
+	}
+	const sentAgain = await send("done");
+	status.textContent = sent && sentAgain ? "✅ Fatto: valori inviati. Puoi chiudere la pagina." : "⚠️ Valori letti ma non inviati: fai una foto di questa pagina.";
+}
+
+run();
+</script>
+</body>
+</html>
