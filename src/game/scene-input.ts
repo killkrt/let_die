@@ -19,6 +19,9 @@ const LONGEST_TAP = 500;
 const FINGER_REACH = 16;
 const MOUSE_REACH = 4;
 
+/** Turns of the wheel closer together than this are one movement, which a trackpad keeps up for a while by itself, in milliseconds. */
+const WHEEL_PAUSE = 200;
+
 const WHEEL_ZOOM_PER_PIXEL = 0.0015;
 /** Browsers report a trackpad pinch as a wheel with Ctrl held, in much smaller amounts. */
 const TRACKPAD_PINCH_ZOOM_PER_PIXEL = 0.01;
@@ -27,17 +30,21 @@ const PIXELS_PER_WHEEL_LINE = 16;
 /**
  * Turns touch and mouse events on an element into camera moves and taps. The camera only ever moves as part of a
  * Gesture, and never while the player is away and time is frozen.
+ * Returns a way to ignore, until it is over, whatever input is under way: only what starts afterwards counts.
  */
 export function listenForSceneInput(
 	element: HTMLElement,
 	{ gesture, presence }: { gesture: GestureSense; presence: Presence },
 	{ onDrag, onZoom, onTap }: SceneInput,
-): void {
+): { ignoreOngoing(): void } {
+	/** Input that started before this moment is ignored. Moments are compared by when things happened, not when they are handled. */
+	let ignoredBefore = Number.NEGATIVE_INFINITY;
 	const pointers = new Map<number, Tracker>();
 	/** The pointer that may turn out to be a tap: down alone, since this moment. */
 	let tapping: { readonly pointer: number; readonly since: number } | undefined;
 
 	element.addEventListener("pointerdown", (event) => {
+		if (event.timeStamp < ignoredBefore) return;
 		element.setPointerCapture(event.pointerId);
 		tapping = pointers.size === 0 ? { pointer: event.pointerId, since: performance.now() } : undefined;
 		pointers.set(event.pointerId, gesture.track({ x: event.clientX, y: event.clientY }));
@@ -68,13 +75,16 @@ export function listenForSceneInput(
 		element.addEventListener(end, (event) => pointers.delete(event.pointerId));
 	}
 
+	const wheelMovement = { start: Number.NEGATIVE_INFINITY, last: Number.NEGATIVE_INFINITY };
 	let turned = 0;
 	const wheel = gesture.track({ x: 0, y: turned });
 	element.addEventListener(
 		"wheel",
 		(event) => {
 			event.preventDefault();
-			if (!presence.isHere) return;
+			if (event.timeStamp - wheelMovement.last > WHEEL_PAUSE) wheelMovement.start = event.timeStamp;
+			wheelMovement.last = event.timeStamp;
+			if (!presence.isHere || wheelMovement.start < ignoredBefore) return;
 			turned += event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? event.deltaY : event.deltaY * PIXELS_PER_WHEEL_LINE;
 			const from = wheel.follow({ x: 0, y: turned });
 			if (!from) return;
@@ -85,6 +95,14 @@ export function listenForSceneInput(
 	);
 
 	element.addEventListener("contextmenu", (event) => event.preventDefault());
+
+	return {
+		ignoreOngoing() {
+			ignoredBefore = performance.now();
+			pointers.clear();
+			tapping = undefined;
+		},
+	};
 }
 
 /** Never 0, so that it can be divided by. */

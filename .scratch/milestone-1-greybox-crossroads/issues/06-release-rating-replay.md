@@ -37,3 +37,10 @@ Read the milestone spec (sections "Outcome and Rating", "Interaction", "Testing 
 - The outcome list moved to the top of the screen, to make room for the bar at the bottom.
 - The best Rating is shown, next to a cup, only during Stillness. If the browser refuses to store it, it lasts until the page is closed. Anything stored that is not a whole number from 1 to 5 is ignored. It is not reset when the weights or the Scenario are retuned (ticket 07).
 - When something in the Replay moves to where the camera is, the camera rises over it and stays there, as in an Attempt.
+
+**2026-12-27, agent (after the code review).** What changed for the player:
+
+- The best Rating moved to the top right, over the sky. At the top left it hid the truck on small phones. Checked in the Opening View at 667x375, 844x390, 932x430 and 1280x720, with no notch and with one on either side: no person and no object that can move is within 90 px of it.
+- A retry no longer loses the new Stillness to what the player was already doing. A finger or mouse button that was down is ignored until it is lifted, and a scroll until it pauses for 0.2 s. A new touch, click or drag counts at once, but a new scroll that follows the old one without that pause counts as the same scroll. Checked in Chromium and WebKit with simulated input, not with the momentum of a real trackpad.
+
+Seen on the way and left as it is: in Chromium, tapping retry with a second finger while the first is still on the scene does nothing.

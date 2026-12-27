@@ -1,24 +1,30 @@
 import { expect, test } from "vitest";
 import { crossroads } from "../scenarios/crossroads";
 import { UNROTATED } from "../physics/pose";
-import type { Attempt } from "./attempt";
+import type { Attempt, Harm } from "./attempt";
 import { cartHeadingForPerson, harmsOf, playUntilEnded, start } from "./play.test-support";
 import type { Person, Scenario, Tuning } from "./scenario";
 
-type Fate = `${Person["role"]} ${"Unharmed" | "Injured" | "Dead"}`;
+interface Fate {
+	readonly role: Person["role"];
+	readonly harm: Harm;
+}
 
-test.each<{ fates: Fate[]; actions: number; rating: number }>([
-	{ fates: ["Endangered Unharmed", "Bystander Unharmed"], actions: 0, rating: 5 },
-	{ fates: ["Endangered Unharmed", "Bystander Unharmed"], actions: 1, rating: 5 },
-	{ fates: ["Endangered Unharmed", "Bystander Unharmed"], actions: 2, rating: 4 },
-	{ fates: ["Endangered Unharmed", "Bystander Unharmed"], actions: 3, rating: 3 },
-	{ fates: ["Endangered Injured"], actions: 1, rating: 4 },
-	{ fates: ["Endangered Unharmed", "Bystander Injured"], actions: 1, rating: 4 },
-	{ fates: ["Endangered Injured", "Bystander Injured"], actions: 1, rating: 3 },
-	{ fates: ["Endangered Unharmed", "Bystander Dead"], actions: 1, rating: 3 },
-	{ fates: ["Endangered Injured", "Bystander Dead"], actions: 2, rating: 1 },
-	{ fates: ["Endangered Injured", "Bystander Dead", "Bystander Dead"], actions: 3, rating: 1 },
-])("a won Attempt with $fates and $actions Actions gets a Rating of $rating", async ({ fates, actions, rating }) => {
+const endangered = (harm: Harm): Fate => ({ role: "Endangered", harm });
+const bystander = (harm: Harm): Fate => ({ role: "Bystander", harm });
+
+test.each<{ what: string; fates: Fate[]; actions: number; rating: number }>([
+	{ what: "nobody harmed and no Action", fates: [endangered("Unharmed"), bystander("Unharmed")], actions: 0, rating: 5 },
+	{ what: "nobody harmed and one Action", fates: [endangered("Unharmed"), bystander("Unharmed")], actions: 1, rating: 5 },
+	{ what: "nobody harmed and two Actions", fates: [endangered("Unharmed"), bystander("Unharmed")], actions: 2, rating: 4 },
+	{ what: "nobody harmed and three Actions", fates: [endangered("Unharmed"), bystander("Unharmed")], actions: 3, rating: 3 },
+	{ what: "an Injured Endangered", fates: [endangered("Injured")], actions: 1, rating: 4 },
+	{ what: "an Injured Bystander", fates: [endangered("Unharmed"), bystander("Injured")], actions: 1, rating: 4 },
+	{ what: "two people Injured", fates: [endangered("Injured"), bystander("Injured")], actions: 1, rating: 3 },
+	{ what: "a Dead Bystander", fates: [endangered("Unharmed"), bystander("Dead")], actions: 1, rating: 3 },
+	{ what: "an Injured person, a Dead Bystander and two Actions", fates: [endangered("Injured"), bystander("Dead")], actions: 2, rating: 1 },
+	{ what: "more lost than there is to lose", fates: [endangered("Injured"), bystander("Dead"), bystander("Dead")], actions: 3, rating: 1 },
+])("a won Attempt with $what gets a Rating of $rating", async ({ fates, actions, rating }) => {
 	const attempt = await playWith(fates, actions);
 
 	expect(attempt.outcome).toBe("won");
@@ -26,14 +32,14 @@ test.each<{ fates: Fate[]; actions: number; rating: number }>([
 });
 
 test("a lost Attempt has no Rating", async () => {
-	const attempt = await playWith(["Endangered Dead", "Endangered Unharmed"], 1);
+	const attempt = await playWith([endangered("Dead"), endangered("Unharmed")], 1);
 
 	expect(attempt.outcome).toBe("lost");
 	expect(attempt.rating).toBeUndefined();
 });
 
 test("there is no Rating before the Attempt has ended", async () => {
-	const attempt = await start(scenarioWith(["Endangered Unharmed"]));
+	const attempt = await start(scenarioWith([endangered("Unharmed")]));
 	expect(attempt.rating).toBeUndefined();
 
 	attempt.advance(1, true);
@@ -43,7 +49,7 @@ test("there is no Rating before the Attempt has ended", async () => {
 });
 
 test("the Scenario decides how much each thing lowers the Rating", async () => {
-	const fates: Fate[] = ["Endangered Injured", "Bystander Dead"];
+	const fates: Fate[] = [endangered("Injured"), bystander("Dead")];
 	const ratingWith = async (ratingCosts: Tuning["ratingCosts"]) => (await playWith(fates, 2, { ratingCosts })).rating;
 
 	expect(await ratingWith({ injured: 0, deadBystander: 0, extraAction: 0 })).toBe(5);
@@ -62,15 +68,14 @@ async function playWith(fates: readonly Fate[], actions: number, tuning: Partial
 
 	playUntilEnded(attempt);
 
-	expect(Object.values(harmsOf(attempt))).toEqual(fates.map((fate) => fate.split(" ")[1]));
+	expect(Object.values(harmsOf(attempt))).toEqual(fates.map(({ harm }) => harm));
 	return attempt;
 }
 
 /** People side by side, far apart, each with a cart of their own that is fast, slow or stopped; and three crates with an Action each. */
 function scenarioWith(fates: readonly Fate[], tuning: Partial<Tuning> = {}): Scenario {
-	const speeds = { Unharmed: 0, Injured: 3, Dead: 12 };
-	const lanes = fates.map((fate, index) => {
-		const [role, harm] = fate.split(" ") as [Person["role"], keyof typeof speeds];
+	const speeds: Record<Harm, number> = { Unharmed: 0, Injured: 3, Dead: 12 };
+	const lanes = fates.map(({ role, harm }, index) => {
 		const { objects, people } = cartHeadingForPerson({ mass: 1000, speed: speeds[harm], brakesAt: 1 });
 		const x = index * 8;
 		return {

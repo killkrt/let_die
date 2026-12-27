@@ -35,7 +35,7 @@ const presence = new Presence({
 
 const actionControl = new ActionControl({ attempt: () => attempt, view, gesture });
 
-listenForSceneInput(canvas, { gesture, presence }, {
+const sceneInput = listenForSceneInput(canvas, { gesture, presence }, {
 	onDrag: (right, down) => orbit.orbit(-right * DEGREES_PER_SCREEN_HEIGHT, down * DEGREES_PER_SCREEN_HEIGHT),
 	onZoom: (factor, at) => orbit.zoom(factor, view.pointUnder(at) ?? orbit.target),
 	onTap: (at, reach) => {
@@ -59,18 +59,24 @@ const controls = new Controls({
 		abandoned.destroy();
 		// What the player was doing a moment ago must not break the new Stillness.
 		actionControl.offer(undefined);
+		sceneInput.ignoreOngoing();
 		gesture.stop();
 		orbit.returnToOpeningView();
 		isRetrying = false;
 	},
 });
 
-let shownPhase: Phase | undefined;
-/** Brings the icons up to date and opens or closes the Replay, only when the phase has changed. */
-function showPhase(): void {
-	if (attempt.phase === shownPhase) return;
-	shownPhase = attempt.phase;
+let lastPhase: Phase | undefined;
+/** Does what a new phase calls for, once. */
+function followPhase(): void {
+	if (attempt.phase === lastPhase) return;
+	lastPhase = attempt.phase;
 	if (attempt.rating !== undefined) best.record(attempt.rating);
+	showPhase();
+}
+
+/** Brings the icons up to date, and opens or closes the Replay. */
+function showPhase(): void {
 	controls.show(attempt, best.value);
 	if (attempt.replay) replayViewer.open(attempt.replay);
 	else replayViewer.close();
@@ -79,10 +85,9 @@ function showPhase(): void {
 let showsHarms = false;
 /** Colours the people by their Harm where the Attempt has ended: not earlier in the Replay, as they were not then either. */
 function showHarms(): void {
-	const isOver = attempt.phase === "Ended" && replayViewer.isAtEnd;
-	if (isOver === showsHarms) return;
-	showsHarms = isOver;
-	view.showHarms(isOver ? attempt.harms() : []);
+	if (replayViewer.isAtEnd === showsHarms) return;
+	showsHarms = replayViewer.isAtEnd;
+	view.showHarms(showsHarms ? attempt.harms() : []);
 }
 
 requestAnimationFrame(function frame(now) {
@@ -93,7 +98,7 @@ requestAnimationFrame(function frame(now) {
 		attempt.advance(seconds, gesture.inProgress);
 		replayViewer.advance(seconds);
 	}
-	showPhase();
+	followPhase();
 	view.show(replayViewer.poses ?? attempt.poses());
 	showHarms();
 	orbit.riseClear();

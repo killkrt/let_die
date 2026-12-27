@@ -200,8 +200,8 @@ async function setUp(scenario: Scenario): Promise<{ attempt: Attempt; step(): vo
 		},
 		get rating() {
 			if (outcome() !== "won") return undefined;
-			const won = { injured: count("Injured"), deadBystanders: count("Dead", "Bystander"), actions: performed.length };
-			return rate(won, tuning);
+			const tally = { injured: count("Injured"), deadBystanders: count("Dead", "Bystander"), actions: performed.length };
+			return rate(tally, tuning);
 		},
 		get replay() {
 			return hasEnded() ? recording.replay : undefined;

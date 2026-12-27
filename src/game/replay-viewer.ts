@@ -71,8 +71,9 @@ export class ReplayViewer {
 		return this.#replay?.posesAt(this.#moment);
 	}
 
+	/** Whether a Replay is open and shows its last moment. */
 	get isAtEnd(): boolean {
-		return this.#moment >= this.#seconds;
+		return this.#replay !== undefined && this.#moment >= this.#replay.seconds;
 	}
 
 	/** Lets real time pass. The Replay waits while the player holds the bar. */

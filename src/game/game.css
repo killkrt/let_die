@@ -105,6 +105,11 @@ body {
 #retry,
 #release {
 	right: 0;
+}
+
+#retry,
+#release,
+#replay-toggle {
 	width: 56px;
 	height: 56px;
 	padding: 13px;
@@ -115,9 +120,10 @@ body {
 	-webkit-tap-highlight-color: transparent;
 }
 
+/* Over the sky of the Opening View: at the top left it would hide the truck. The retry control takes its place later. */
 #best {
 	top: 0;
-	left: 0;
+	right: 0;
 	display: flex;
 	align-items: center;
 	gap: 8px;
@@ -186,15 +192,8 @@ body {
 
 #replay-toggle {
 	flex: none;
-	width: 56px;
-	height: 56px;
-	padding: 13px;
-	border: 0;
 	background: none;
 	color: inherit;
-	cursor: pointer;
-	touch-action: manipulation;
-	-webkit-tap-highlight-color: transparent;
 }
 
 /* As high as the panel, to be easy to hit with a finger. */
