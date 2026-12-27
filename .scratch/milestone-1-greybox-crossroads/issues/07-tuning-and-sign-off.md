@@ -1,6 +1,6 @@
 # 07: Tuning and milestone sign-off
 
-**What to build:** Scenario 1 becomes a fair puzzle and the milestone is closed. The layout and the numbers are adjusted until doing nothing loses, at least two different lines win (the car alone with good timing; the barrier alone with good placement), the bins never win, and a top Rating needs a single well-aimed Action. The reference result for the full Scenario is pinned, the published build is confirmed identical on the three device types, and the owner plays it on a phone to judge whether the game is fun.
+**What to build:** Scenario 1 becomes a fair puzzle and the milestone is closed. The layout and the numbers are adjusted until doing nothing loses, at least two different lines win (the car alone with good timing; the barrier alone with good placement), the bins never win, and a top Rating needs a single well-aimed Action. The reference result for the full Scenario is pinned, the published build is confirmed identical on iPhone and desktop, and the owner plays it on a phone to judge whether the game is fun.
 
 Read the whole milestone spec, especially "Scenario 1: the crossroads", "Testing Decisions" and "Further Notes", before starting.
 
@@ -16,7 +16,7 @@ Read the whole milestone spec, especially "Scenario 1: the crossroads", "Testing
 - [x] A reference hash for a fixed input log on the tuned Scenario is pinned in the automated suite, and the check page runs that same log.
 - [x] The automated suite passes and runs in well under a minute.
 - [ ] Every user story in the spec holds on the published GitHub Pages build; any that does not is listed under this ticket's Comments.
-- [ ] Owner check: the check page reports a match for the tuned Scenario on an iPhone, an Android phone and a desktop browser; devices and browser versions are recorded under Comments.
+- [ ] Owner check: the check page reports a match for the tuned Scenario on an iPhone and a desktop browser; devices and browser versions are recorded under Comments.
 - [ ] Owner check: the owner plays the published build on a phone and records under Comments whether the time rules feel right, which numbers were changed, and whether the game is worth its photorealistic version.
 - [x] The glossary and ADRs are updated for anything this milestone taught that changes a term or a recorded decision.
 
@@ -92,3 +92,5 @@ For the owner to judge while playing, not changed:
 - A badly placed barrier rarely sends the truck towards the kerb. Mostly the truck just misses it.
 
 **2026-12-27, agent (from milestone 2's map, ticket "What the owner's phones support").** The owner has no Android phone, so the owner check above that asks for a match on an Android phone cannot be done as written. For milestone 2 the owner took Android out of the targets. Whether this milestone's check drops Android too, or waits for a borrowed phone, is the owner's call and was not asked.
+
+**2026-12-27, owner.** The Android check is dropped from this milestone. That outcomes are identical on Android stays unproven, and ADR 0001 says so.

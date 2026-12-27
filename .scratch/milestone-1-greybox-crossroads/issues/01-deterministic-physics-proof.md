@@ -6,7 +6,7 @@ Read the milestone spec (sections "Physics and determinism", "Testing Decisions"
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-human
+**Status:** resolved
 
 - [x] The project builds and runs with TypeScript, a web bundler and a test runner that can execute the physics WASM outside the browser.
 - [x] Jolt Physics is built from source by a documented, repeatable script with cross-platform determinism turned on; the built artifact is versioned in the repository so everyday work needs no native toolchain.
@@ -17,7 +17,7 @@ Read the milestone spec (sections "Physics and determinism", "Testing Decisions"
 - [x] A check page runs the same scene in the browser and shows the device's hash next to the reference with a clear match or mismatch, readable on a phone.
 - [x] The check page is published to GitHub Pages by an automated workflow.
 - [x] The docs explain how to rebuild the physics artifact and how to run the cross-device check.
-- [ ] Owner check: the page reports a match on an iPhone, an Android phone and a desktop browser; devices and browser versions are recorded under this ticket's Comments.
+- [x] Owner check: the page reports a match on an iPhone and a desktop browser; devices and browser versions are recorded under this ticket's Comments.
 - [ ] If hashes differ across devices or the build cannot be made repeatable, work stops here and the finding is recorded so ADR 0001 can be revisited.
 
 ## Comments
@@ -39,3 +39,5 @@ Read the milestone spec (sections "Physics and determinism", "Testing Decisions"
 | Android phone | | | Deferred by the owner on 2026-12-27 |
 
 The owner check stays open until an Android phone reports a match. The owner chose to leave Android out for now.
+
+**2026-12-27, owner.** The Android check is dropped, so the owner check above is complete with the iPhone and the Mac. The last box did not arise: no hash differed and the build is repeatable. The physics has changed since, so ticket 07 asks for the check again with the new hash.

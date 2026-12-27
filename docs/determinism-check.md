@@ -10,7 +10,7 @@ npm test
 
 ## Across devices
 
-1. Open <https://killkrt.github.io/let_die/check/> on an iPhone, an Android phone and a desktop browser.
+1. Open <https://killkrt.github.io/let_die/check/> on an iPhone and a desktop browser. Android is not checked for now: the owner has no Android phone.
 2. Each must show a green **Match**. A red **Mismatch** means the physics came out differently there; **Could not run** means it never finished, and the reason is shown under "This device".
 3. Record the device, browser version and result in the ticket or milestone notes. The page shows the browser's own description of itself, but some browsers report an outdated system version there, so take versions from the device settings.
 

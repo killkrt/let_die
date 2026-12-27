@@ -10,7 +10,7 @@ The game exists only as an idea: a frozen scene, a Catastrophe the player can se
 
 ## Solution
 
-A complete, playable version of the first Scenario — a crossroads with a runaway truck — drawn with plain shapes and mannequins. It contains every rule of the game: Stillness, Drift and Rush; an orbiting camera; Actions discovered by touch and aimed by dragging; people who end up Unharmed, Injured or Dead; winning, losing and a Rating; Release; and a Replay with a free camera. It runs in the browser on desktop and on modern phones in landscape, is published to GitHub Pages, and comes with a check that the physics gives the same result on iPhone, Android and desktop.
+A complete, playable version of the first Scenario — a crossroads with a runaway truck — drawn with plain shapes and mannequins. It contains every rule of the game: Stillness, Drift and Rush; an orbiting camera; Actions discovered by touch and aimed by dragging; people who end up Unharmed, Injured or Dead; winning, losing and a Rating; Release; and a Replay with a free camera. It runs in the browser on desktop and on modern phones in landscape, is published to GitHub Pages, and comes with a check that the physics gives the same result on iPhone and desktop.
 
 When this milestone is done, the owner can hand a phone to someone, watch them play, and know whether the game deserves its photorealistic version.
 
@@ -90,7 +90,7 @@ When this milestone is done, the owner can hand a phone to someone, watch them p
 ### For the owner and for whoever builds on this
 
 51. As the owner, I want the game published at a GitHub Pages link, so that I can try it on any phone and show it to others.
-52. As the owner, I want a check page that shows whether my device produces the same physics result as the reference, so that I can confirm identical outcomes on iPhone, Android and desktop.
+52. As the owner, I want a check page that shows whether my device produces the same physics result as the reference, so that I can confirm identical outcomes on iPhone and desktop.
 53. As the owner, I want the time rates, the Harm thresholds and the Rating weights to be adjustable in one place, so that I can tune the feel of the game by playing.
 54. As the owner, I want to judge how believable struck bodies look on mannequins, so that I know the risk before investing in realistic people.
 55. As a developer, I want the whole game to run without graphics from a Scenario and a list of timed Gestures, so that automated checks can replay an Attempt in seconds.
@@ -186,7 +186,7 @@ When this milestone is done, the owner can hand a phone to someone, watch them p
   - Re-running an Attempt from its input log gives the same Harm, Rating and hash.
   - A reference hash for a fixed input log is pinned; any change that alters it fails the test and must be a deliberate update.
   - The Rating formula across its cases (Injured Endangered, Dead Bystander, extra Actions, floor of 1).
-- **Cross-device determinism** is verified by opening the check page on an iPhone, an Android phone and a desktop browser and confirming that each matches the pinned reference hash. This is a manual check, recorded in the milestone notes with device and browser versions.
+- **Cross-device determinism** is verified by opening the check page on an iPhone and a desktop browser and confirming that each matches the pinned reference hash. This is a manual check, recorded in the milestone notes with device and browser versions.
 - **The shell is verified by hand** on real devices: camera, Gesture detection, aiming, icons, Replay, landscape handling, smoothness. No automated browser tests in this milestone.
 - Prior art: none; this is the first code in the repository. These tests set the pattern for later Scenarios.
 - The automated suite is expected to run in well under a minute.
@@ -207,8 +207,8 @@ When this milestone is done, the owner can hand a phone to someone, watch them p
 
 ## Further Notes
 
-- **Order of risk.** The first thing to build is the smallest possible proof of ADR 0001: our Jolt build, a handful of colliding bodies including one ragdoll, a state hash, and the check page compared across iPhone, Android and desktop. If hashes differ, or the build cannot be made reproducible, stop and revisit ADR 0001 before building the rest.
+- **Order of risk.** The first thing to build is the smallest possible proof of ADR 0001: our Jolt build, a handful of colliding bodies including one ragdoll, a state hash, and the check page compared across iPhone and desktop. If hashes differ, or the build cannot be made reproducible, stop and revisit ADR 0001 before building the rest.
 - **Ragdoll judgement.** Story 54 is a judgement call by the owner, made on mannequins. If struck bodies look wrong even here, that is a finding for milestone 2 planning, not a blocker for this one.
 - **Every number in this spec is a starting value.** Time rates, thresholds, Rating weights, step rate and the Scenario layout are expected to change through playtesting; the pinned reference hash is updated deliberately when they do.
 - **Open glossary point.** The glossary says an Endangered "will end up Injured or Dead" without intervention, while winning only requires that no Endangered is Dead. The authoring rule above (doing nothing leaves at least one Endangered Dead) covers Scenario 1; whether an Endangered who would only be Injured can exist should be settled before a second Scenario is designed.
-- The milestone is done when all user stories hold on the published build, the automated suite passes, and the cross-device check is recorded as matching on the three device types.
+- The milestone is done when all user stories hold on the published build, the automated suite passes, and the cross-device check is recorded as matching on both device types. (Android was part of this check until the owner, who has no Android phone, dropped it on 2026-12-27.)

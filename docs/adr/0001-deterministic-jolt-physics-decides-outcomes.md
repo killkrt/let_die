@@ -13,4 +13,4 @@ The outcome of an Attempt comes from a real rigid-body simulation, not from auth
 - The prebuilt `jolt-physics` packages leave the determinism flag off, so we maintain our own Emscripten build (about 8% slower than the default one).
 - Determinism also depends on our side: same engine build, same creation order of bodies, and no platform-dependent math (`Math.sin`, `Math.cos`) in values fed to the simulation.
 - Collisions are chaotic: aims 12.5 cm apart can end differently. A winning line is therefore judged by the share of wins over the spread a finger needs, never by one set of inputs that happens to win, and a Scenario is tuned until that share is high.
-- An early cross-device check (a hash of the world state on iPhone, Android and desktop) is needed before building on top of this.
+- An early cross-device check (a hash of the world state on iPhone, Android and desktop) is needed before building on top of this. It was done on an iPhone and a Mac; the owner has no Android phone and dropped that part, so identical outcomes on Android are expected but unproven.
