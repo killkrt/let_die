@@ -28,3 +28,5 @@ Read the whole milestone spec, especially "Scenario 1: the crossroads", "Testing
 - The car wins in narrow windows: about 0.2 s of game time (2 s of real time in Rush) for a given direction, around 1.8 to 2.0 s when aimed up the truck's street, and around 1.0 to 1.2 s when aimed only slightly to that side. 6 of the 77 swerves tried that way won.
 - No Attempt with only the bins won (48 tried).
 - With the barrier at (0, -15) the truck left the edge of the world and the Attempt counted as won.
+
+**2026-12-27, agent (from milestone 2's map, ticket "What the owner's phones support").** The owner has no Android phone, so the owner check above that asks for a match on an Android phone cannot be done as written. For milestone 2 the owner took Android out of the targets. Whether this milestone's check drops Android too, or waits for a borrowed phone, is the owner's call and was not asked.
