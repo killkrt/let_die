@@ -6,7 +6,7 @@ Read the milestone spec (sections "Outcome and Rating", "Interaction", "Testing 
 
 **Blocked by:** 05 (The three Actions).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] A Release control (an icon) is available once Stillness is broken; after Release the Attempt runs at real speed until it ends.
 - [x] The core reports the Released phase and refuses any Action after Release; the step of Release is written to the input log.
@@ -44,3 +44,5 @@ Read the milestone spec (sections "Outcome and Rating", "Interaction", "Testing 
 - A retry no longer loses the new Stillness to what the player was already doing. A finger or mouse button that was down is ignored until it is lifted, and a scroll until it pauses for 0.2 s. A new touch, click or drag counts at once, but a new scroll that follows the old one without that pause counts as the same scroll. Checked in Chromium and WebKit with simulated input, not with the momentum of a real trackpad.
 
 Seen on the way and left as it is: in Chromium, tapping retry with a second finger while the first is still on the scene does nothing.
+
+**2026-12-27, owner.** The Replay does not start by itself: it stays behind the play button, with the final scene in sight.
