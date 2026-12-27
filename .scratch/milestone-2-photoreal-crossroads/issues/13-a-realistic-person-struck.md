@@ -9,3 +9,5 @@ Blocked by: 07, 09, 14
 Does a free realistic person, driven by our ragdoll and marked the way "How Harm looks" decided, look right when struck in Drift on the owner's phone?
 
 Build a throwaway slice: one person from the source chosen in "Who the people are", drawn over the existing ragdoll as "Struck bodies and blood" describes, struck by a moving body, with the chosen blood and wounds, seen in Drift, at real speed and scrubbed in a Replay. The owner judges it on a phone. The answer records what looked false (stretched joints, twisting, limp limbs, the switch at the strike), whether the ragdoll needs more parts or motors (both change the physics and the tuning), and what the phone could carry.
+
+From "How Harm looks": show the whole ladder (dirt on a fallen Unharmed person, blood on an Injured one, a spreading pool under a Dead one), appearing at the strike and scrubbed both ways in the Replay. Also try blood spray in the air at the strike, built so that it can be scrubbed backwards; the owner decides by eye whether it stays. Keep the camera at the common limit (3 m to start) and record the distance the owner settles on.

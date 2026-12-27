@@ -38,15 +38,16 @@ Research findings live on throwaway `research/<name>` branches, in `docs/researc
 - [What a recent phone can afford](issues/05-what-a-recent-phone-can-afford.md): a starting budget for phones (about 300 to 500 thousand triangles, 150 to 250 MiB of compressed textures, 30 to 50 MB of download); compressed textures are the main saver; ambient occlusion must be baked, no depth of field or motion blur on phones; GitHub Pages allows 1 GB and no Git LFS.
 - [What local AI can add](issues/06-what-local-ai-can-add.md): small tools for textures and decals are worth a trial; making 3D models or people with AI is not ready on the owner's computer; free disk (about 12 GB) is the first blocker.
 - [The place and the light](issues/08-the-place-and-the-light.md): a lived-in brick town of northern continental Europe, no particular country; late spring or summer, mid-morning sun behind the Opening View, an ordinary quiet morning; bright overcast is the agreed fallback if real shadows are too heavy on phones; reference pictures agreed.
+- [How Harm looks](issues/09-how-harm-looks.md): blood without open wounds, shown at the strike and identically in the Replay; dirt on a fallen Unharmed person, blood from Injured up, a spreading pool for Dead; no tint on bodies, colours only in the outcome icons; one camera limit for everyone; adults only, an 18+ game with a symbols-only warning before play; spray is left to the prototype.
 
 ## Not yet specified
 
 - **Shapes from models.** How physical shapes are derived from the chosen models, and how Scenario 1 is tuned and pinned again afterwards. Waits on which models are chosen.
 - **Finer Clues.** Which Clues the realistic scene adds (the milestone 1 spec promises them). The place is chosen ("The place and the light" lists what it offers); still waits on the vehicles and on a first look.
 - **Wreckage.** Whether vehicles and objects that never bend, break or shed debris look false in a realistic scene, and what to do about it (dents, glass, dust). Waits on a first look.
-- **Camera and image treatment.** Tone, and whether the camera limits change now that people have faces. "What a recent phone can afford" found that depth of field and motion blur are not affordable on phones with our renderer; whether desktop gets more is open.
+- **Camera and image treatment.** Tone, and whether the camera limits change now that people have faces. "How Harm looks" settled one limit for every person, struck or not (3 m to start, refined on the prototype). "What a recent phone can afford" found that depth of field and motion blur are not affordable on phones with our renderer; whether desktop gets more is open.
 - **People in motion.** Walking, cycling and sitting before being struck.
-- **Waiting for the download.** How big the game may be and what the player sees while it loads, with no text on screen.
+- **Waiting for the download.** How big the game may be and what the player sees while it loads, with no text on screen. "How Harm looks" adds a symbols-only 18+ warning that must be tapped before play; where it sits relative to the loading is open.
 - **Where assets live.** How source assets, converted assets and the scripts that produce them are kept so the scene can be rebuilt.
 - **Trees, signs and signals.** Whether the street gets trees in leaf (heavy on phones), and where invented road signs and traffic lights come from; no free model of either was searched for. Waits on a first look.
 - **Icons on a realistic scene.** Whether the controls and the aim preview need a new look.
