@@ -33,3 +33,5 @@ Read the milestone spec (sections "Interaction", "Physics and determinism", "Sce
 - No Action is offered during Stillness. The first tap breaks Stillness and shows the icon at once.
 - A finger that touches the ground within 16 px of an object counts as touching the object. One that touches a person or an object with no Action shows nothing.
 - `tapPulse` (0.3 s) joined the Scenario's `tuning`.
+
+**2026-12-27, agent.** Published at <https://killkrt.github.io/let_die/>. The owner first saw no difference, then, after being given a link that avoids the browser's cached page, reported that it works. Device and browser were not stated, and nothing was said yet about ease of touch, the preview under the finger, or whether the owner won.
