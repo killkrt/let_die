@@ -1,6 +1,7 @@
 import type { Posture } from "../people/postures";
 import type { Pose } from "../physics/pose";
 import type { Shape, Vector } from "../physics/shapes";
+import type { GroundVector } from "./aims";
 
 /** What a thing is made of. The Scenario names it; whoever draws the Scenario decides how it looks. */
 export type Material =
@@ -51,7 +52,36 @@ export interface Rolling {
 	readonly resistance?: number;
 	/** When it brakes until it stands still, in seconds of game time. Without it, it never brakes. */
 	readonly brakesAt?: number;
+	/** How far its front wheels turn, in radians. Without it, it only goes straight. */
+	readonly steering?: number;
 }
+
+interface ActionOn {
+	/** The ids of the objects that offer it. Touching any of them is enough, and it moves them all. */
+	readonly objects: readonly string[];
+}
+
+/** Turns vehicles that can steer until they head in the direction aimed at. */
+export interface Swerve extends ActionOn {
+	readonly kind: "swerve";
+}
+
+/** Shoves objects along level ground so that they slide to a stop at the position aimed at, unless something is in the way. */
+export interface Push extends ActionOn {
+	readonly kind: "push";
+	/** Where the object can be aimed at, on the grid of positions. */
+	readonly area: { readonly min: GroundVector; readonly max: GroundVector };
+}
+
+/** Sends objects rolling in the direction aimed at. */
+export interface Roll extends ActionOn {
+	readonly kind: "roll";
+	/** In metres per second. */
+	readonly speed: number;
+}
+
+/** Something the player can do once per Attempt. */
+export type Action = Swerve | Push | Roll;
 
 export interface Person {
 	readonly id: string;
@@ -113,6 +143,8 @@ export interface Tuning {
 	readonly gestureThreshold: number;
 	/** How long a Gesture lasts after the last movement, in real seconds, so that a slow drag does not flicker into Drift. */
 	readonly gestureGrace: number;
+	/** How long the Gesture of a tap lasts, in real seconds. */
+	readonly tapPulse: number;
 	/** The impact from which a person is thrown as a body, as the change of speed it gives them, in metres per second. */
 	readonly strikeThreshold: number;
 	/** The impact from which a person is Injured, measured in the same way. */
@@ -127,6 +159,8 @@ export interface Tuning {
 export interface Scenario {
 	readonly objects: readonly SceneObject[];
 	readonly people: readonly Person[];
+	/** No object offers more than one. */
+	readonly actions: readonly Action[];
 	readonly markings: readonly Marking[];
 	readonly camera: CameraSettings;
 	readonly tuning: Tuning;

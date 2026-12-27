@@ -1,6 +1,7 @@
 import { MANNEQUIN_PARTS } from "../people/mannequin-parts";
 import { type Pose, poseBetween, UNROTATED } from "../physics/pose";
-import type { BodyPart, Person, Scenario, SceneObject, Tuning } from "./scenario";
+import { type Aim, snapAim } from "./aims";
+import type { Action, BodyPart, Person, Scenario, SceneObject, Tuning } from "./scenario";
 import { createSimulation, STEPS_PER_SECOND } from "./simulation";
 import { wheelPart } from "./wheels";
 
@@ -22,6 +23,16 @@ export interface Body {
 	readonly person?: string;
 }
 
+/** An Action the player performed: all it takes to do the same again. */
+export interface PerformedAction {
+	/** How many steps had run when it was performed. */
+	readonly step: number;
+	/** The id of the object that was touched. */
+	readonly object: string;
+	/** On the grid of aims, exactly as the simulation got it. */
+	readonly aim: Aim;
+}
+
 /** One play-through of a Scenario. Holds the rules of the game and knows nothing about graphics or input devices. */
 export interface Attempt {
 	readonly phase: Phase;
@@ -33,6 +44,12 @@ export interface Attempt {
 	advance(realSeconds: number, gesture: boolean): void;
 	/** Lets the rest play out at real speed. There is no way back, and nothing to Release before Stillness is broken. */
 	release(): void;
+	/** The Action the player can perform by touching this object now: none if it has none, or it is used, or time does not flow or is Released. */
+	actionOn(object: string): Action | undefined;
+	/** Performs the Action of this object at this instant, with the nearest aim it allows. False if there is no such Action now, and then nothing happens. */
+	perform(object: string, aim: Aim): boolean;
+	/** The Actions performed so far, in order. */
+	readonly log: readonly PerformedAction[];
 	/** What has happened to each person so far, in the order of the Scenario. */
 	harms(): readonly PersonHarm[];
 	/** Whether the Endangered were saved. Undefined until the Attempt has ended. */
@@ -47,7 +64,7 @@ export interface Attempt {
 }
 
 export async function createAttempt(scenario: Scenario): Promise<Attempt> {
-	const { objects, people, tuning } = scenario;
+	const { objects, people, actions, tuning } = scenario;
 	const bodies = [...objects.map(objectBody), ...people.flatMap(mannequinBodies)];
 
 	const simulation = await createSimulation(scenario);
@@ -57,6 +74,13 @@ export async function createAttempt(scenario: Scenario): Promise<Attempt> {
 	let previous = latest;
 	/** Game time not simulated yet, in steps: always less than one between calls. */
 	let pending = 0;
+	const used = new Set<Action>();
+	const log: PerformedAction[] = [];
+
+	const actionOn = (object: string): Action | undefined => {
+		if (phase !== "Drift" && phase !== "Rush") return undefined;
+		return actions.find((action) => action.objects.includes(object) && !used.has(action));
+	};
 
 	const harms = (): PersonHarm[] =>
 		simulation.strongestImpacts().map(({ person, impact }) => ({ person, harm: harmFrom(impact, tuning) }));
@@ -93,6 +117,17 @@ export async function createAttempt(scenario: Scenario): Promise<Attempt> {
 		release() {
 			if (phase === "Drift" || phase === "Rush") phase = "Released";
 		},
+		actionOn,
+		perform(object, aim) {
+			const action = actionOn(object);
+			const snapped = action && snapAim(action, aim);
+			if (!action || !snapped) return false;
+			used.add(action);
+			log.push({ step: simulation.steps, object, aim: snapped });
+			simulation.perform(action, snapped);
+			return true;
+		},
+		log,
 		harms,
 		get outcome() {
 			if (phase !== "Ended") return undefined;

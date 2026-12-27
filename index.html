@@ -9,6 +9,7 @@
 	</head>
 	<body>
 		<canvas id="game"></canvas>
+		<button id="action" type="button" aria-label="Action" hidden></button>
 		<div id="controls">
 			<button id="retry" type="button" aria-label="Retry" hidden>
 				<svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.4-5.3" /><path d="M7.6 2.8v4.1h4.1" /></svg>
@@ -22,6 +23,15 @@
 				<div id="harms"></div>
 			</div>
 		</div>
+		<template id="action-swerve">
+			<svg viewBox="0 0 24 24"><path d="M12 21v-7Q12 9 6 7.5M12 14q0-5 6-6.5" /><path d="M9 4L5 7.3l3.4 3.8M15 4l4 3.3-3.4 3.8" /></svg>
+		</template>
+		<template id="action-push">
+			<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18" /><path d="M9 5.5L12 2.5l3 3M9 18.5l3 3 3-3M5.5 9L2.5 12l3 3M18.5 9l3 3-3 3" /></svg>
+		</template>
+		<template id="action-roll">
+			<svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="5.5" /><path d="M8 14v-2.5M16 14h6M19 11l3 3-3 3M3 21.5h18" /></svg>
+		</template>
 		<template id="harm-Unharmed">
 			<svg viewBox="0 0 24 24" role="img" aria-label="Unharmed"><circle class="head" cx="12" cy="4" r="2.4" /><path d="M12 8.5v6M8 14V9.5q0-1 1-1h6q1 0 1 1V14M9.8 21.5v-7h4.4v7" /></svg>
 		</template>

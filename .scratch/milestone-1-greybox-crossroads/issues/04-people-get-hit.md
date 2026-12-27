@@ -6,7 +6,7 @@ Read the milestone spec (sections "People and Harm", "Outcome and Rating", "Scen
 
 **Blocked by:** 03 (Time flows).
 
-**Status:** ready-for-human
+**Status:** resolved
 
 - [x] Until struck, each person follows only their authored motion and reacts to nothing else.
 - [x] A person struck above a threshold becomes a jointed physics body from that step on and is visibly thrown.
@@ -18,7 +18,7 @@ Read the milestone spec (sections "People and Harm", "Outcome and Rating", "Scen
 - [x] A retry control is available at any time after Stillness is broken and restores exactly the same Stillness.
 - [x] Harm thresholds and the game-time cap are tunable in one place.
 - [x] Automated tests at the Attempt core cover: the no-Action Attempt reaches Ended and is lost, with the expected Harm for each of the six people; an Attempt left alone still reaches Ended at the cap; two no-Action Attempts give the same Harm and the same hash.
-- [ ] Owner check: struck mannequins look believable enough to judge the ragdoll approach; the judgement is recorded under this ticket's Comments.
+- [x] Owner check: struck mannequins look believable enough to judge the ragdoll approach; the judgement is recorded under this ticket's Comments.
 
 ## Comments
 
@@ -37,3 +37,5 @@ Read the milestone spec (sections "People and Harm", "Outcome and Rating", "Scen
 - For ticket 05: a truck or car that leaves the edge of the world falls until the cap. A bin (15 kg) must hit a person at more than about 3.2 m/s to knock them over.
 
 **2026-12-27, agent.** Published at <https://killkrt.github.io/let_die/> at the owner's request, for the check on an iPhone.
+
+**2026-12-27, agent.** Owner check passed: the owner judged the struck bodies believable, so the ragdoll approach stands. Device not recorded.

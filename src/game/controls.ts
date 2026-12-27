@@ -1,4 +1,5 @@
 import type { Attempt, Harm } from "../attempt/attempt";
+import { element } from "./element";
 import { HARM_COLOURS } from "./harm-colours";
 
 /** Worst first, which also keeps the order of the Scenario, and so who is Endangered, out of sight. */
@@ -37,10 +38,4 @@ function harmIcon(harm: Harm): Node {
 	const icon = element<HTMLTemplateElement>(`harm-${harm}`).content.firstElementChild?.cloneNode(true) as SVGElement;
 	icon.style.color = HARM_COLOURS[harm];
 	return icon;
-}
-
-function element<T extends Element = Element>(id: string): T {
-	const found = document.querySelector<T>(`#${id}`);
-	if (!found) throw new Error(`The page has no #${id}`);
-	return found;
 }

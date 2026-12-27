@@ -1,4 +1,4 @@
-import type { BodyPart, Marking, Material, Person, SceneObject, Scenario, Wheel } from "../attempt/scenario";
+import type { Action, BodyPart, Marking, Material, Person, SceneObject, Scenario, Wheel } from "../attempt/scenario";
 import { AXLE, wheelPart } from "../attempt/wheels";
 import { placeIn, type Pose, type Rotation, SQRT_HALF, UNROTATED } from "../physics/pose";
 import { box, cylinder, type Shape, type Vector } from "../physics/shapes";
@@ -101,7 +101,7 @@ const truck: SceneObject = {
 		part("glass", box(1.05, 0.38, 0.03), [0, 2.35, 3.86]),
 	],
 	pose: onSlope(-2, 50),
-	movable: { mass: 12000, rolling: { wheels: wheels(0.5, 0.15, 1.1, [-2.7, -1.5, 2.8]), speed: 10, resistance: 0.2 } },
+	movable: { mass: 9000, rolling: { wheels: wheels(0.5, 0.15, 1.1, [-2.7, -1.5, 2.8]), speed: 10, resistance: 0.2 } },
 };
 
 const car: SceneObject = {
@@ -111,8 +111,8 @@ const car: SceneObject = {
 		part("glass", box(0.76, 0.26, 1.05), [0, 1.2, -0.25]),
 		part("car", box(0.78, 0.03, 0.95), [0, 1.48, -0.25]),
 	],
-	pose: at(24, 0, -1.6, FACING_MINUS_X),
-	movable: { mass: 1200, rolling: { wheels: wheels(0.33, 0.12, 0.82, [-1.3, 1.3]), speed: 8, brakesAt: 4 } },
+	pose: at(30, 0, -1.6, FACING_MINUS_X),
+	movable: { mass: 1800, rolling: { wheels: wheels(0.33, 0.12, 0.82, [-1.3, 1.3]), speed: 10, brakesAt: 3.7, steering: 0.6 } },
 };
 
 const van: SceneObject = {
@@ -212,6 +212,13 @@ const people: Person[] = [
 	},
 ];
 
+const actions: Action[] = [
+	{ kind: "swerve", objects: [car.id] },
+	// Level road between the foot of the slope and the crossing.
+	{ kind: "push", objects: [barrier.id], area: { min: [-2.5, -15], max: [2.5, -10.5] } },
+	{ kind: "roll", objects: bins.map(({ id }) => id), speed: 5 },
+];
+
 const LINE_WIDTH = 0.15;
 const DASH = 2;
 const DASH_SPACING = 5;
@@ -254,6 +261,7 @@ export const crossroads: Scenario = {
 		chair("empty chair", at(-1.6, KERB, 8.5, FACING_MINUS_X)),
 	],
 	people,
+	actions,
 	markings,
 	camera: {
 		target: [0, 1, -2],
@@ -273,6 +281,7 @@ export const crossroads: Scenario = {
 		releasedRate: 1,
 		gestureThreshold: 3,
 		gestureGrace: 0.25,
+		tapPulse: 0.3,
 		strikeThreshold: 0.5,
 		injuredThreshold: 2.5,
 		deadThreshold: 10,

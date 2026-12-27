@@ -1,8 +1,9 @@
-import { expect, onTestFinished, test } from "vitest";
+import { expect, test } from "vitest";
 import { crossroads } from "../scenarios/crossroads";
-import { type Pose, UNROTATED } from "../physics/pose";
+import { UNROTATED } from "../physics/pose";
 import { box, type Vector } from "../physics/shapes";
-import { type Attempt, createAttempt } from "./attempt";
+import { createAttempt } from "./attempt";
+import { harmsOf, playFor, playUntilEnded, poseOf, positionOf, start } from "./play.test-support";
 import type { Person, Scenario, SceneObject } from "./scenario";
 
 const facingPlusX = [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const;
@@ -106,7 +107,7 @@ test("the truck rolls down the slope and through the crossing, keeping to its si
 test("the car drives straight along the cross street", async () => {
 	const attempt = await start(crossroads);
 
-	// 3 s of game time at 8 m/s, from x = 24.
+	// 3 s of game time at 10 m/s, from x = 30.
 	playFor(attempt, 30, true);
 	const [x, y, z] = positionOf(attempt, "car");
 	expect(x).toBeCloseTo(0, 0);
@@ -148,7 +149,7 @@ test.each([
 		const [carBefore] = positionOf(attempt, "car");
 		attempt.advance(1 / 60, gesture);
 		expect(positionOf(attempt, "stroller: head")[0] - strollerBefore).toBeCloseTo(metresPerFrame, 6);
-		expect(carBefore - positionOf(attempt, "car")[0]).toBeCloseTo(8 * metresPerFrame, 4);
+		expect(carBefore - positionOf(attempt, "car")[0]).toBeCloseTo(10 * metresPerFrame, 4);
 	}
 });
 
@@ -370,13 +371,6 @@ test("a retry starts from exactly the same Stillness and, without Actions, ends 
 	expect(await play()).toEqual(first);
 });
 
-/** Creates an Attempt and frees it when the test is over. */
-async function start(scenario: Scenario): Promise<Attempt> {
-	const attempt = await createAttempt(scenario);
-	onTestFinished(() => attempt.destroy());
-	return attempt;
-}
-
 function strollerAlongX(walk: Person["walk"]): Person {
 	return { id: "stroller", role: "Bystander", posture: "standing", pose: { position: [0, 0, 40], rotation: facingPlusX }, walk };
 }
@@ -405,38 +399,6 @@ function cartHeadingForPerson({ mass, speed, brakesAt }: { mass: number; speed: 
 
 function distance(a: Vector, b: Vector): number {
 	return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-}
-
-/** Lets real time pass as the shell does, 60 frames a second. */
-function playFor(attempt: Attempt, realSeconds: number, gesture: boolean): void {
-	for (let frame = 0; frame < realSeconds * 60; frame++) attempt.advance(1 / 60, gesture);
-}
-
-/** Breaks Stillness, does nothing more, and returns how much game time the Attempt took. */
-function playUntilEnded(attempt: Attempt): number {
-	attempt.advance(1 / 60, true);
-	const { rushRate, driftFractionOfRush } = crossroads.tuning;
-	const gameSecondsPerFrame = rushRate * driftFractionOfRush / 60;
-	const mostFrames = 60 / gameSecondsPerFrame;
-	for (let frame = 1; frame < mostFrames; frame++) {
-		if (attempt.phase === "Ended") return frame * gameSecondsPerFrame;
-		attempt.advance(1 / 60, false);
-	}
-	throw new Error("The Attempt never ended");
-}
-
-function harmsOf(attempt: Attempt): Record<string, string> {
-	return Object.fromEntries(attempt.harms().map(({ person, harm }) => [person, harm]));
-}
-
-function poseOf(attempt: Attempt, id: string): Pose {
-	const pose = attempt.poses()[attempt.bodies.findIndex((body) => body.id === id)];
-	if (!pose) throw new Error(`The Attempt has no ${id}`);
-	return pose;
-}
-
-function positionOf(attempt: Attempt, id: string): Vector {
-	return poseOf(attempt, id).position;
 }
 
 function expectNear(actual: readonly number[], expected: readonly number[], decimals = 9): void {

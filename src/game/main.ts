@@ -1,10 +1,11 @@
 import { createAttempt, type Phase } from "../attempt/attempt";
 import { crossroads } from "../scenarios/crossroads";
-import { listenForCameraInput } from "./camera-input";
+import { ActionControl } from "./action-control";
 import { Controls } from "./controls";
 import { GestureSense } from "./gesture-sense";
 import { OrbitCamera } from "./orbit-camera";
 import { Presence } from "./presence";
+import { listenForSceneInput } from "./scene-input";
 import { SceneView } from "./scene-view";
 
 /** How far the camera turns when a drag is as long as the screen is high. */
@@ -13,7 +14,9 @@ const DEGREES_PER_SCREEN_HEIGHT = 180;
 const canvas = document.querySelector<HTMLCanvasElement>("#game");
 if (!canvas) throw new Error("The page has no #game canvas");
 
-const { markings, camera, tuning } = crossroads;
+const { objects, markings, camera, tuning } = crossroads;
+/** What the player cannot mean to touch: the ground and what is fixed to it. */
+const scenery = new Set(objects.filter(({ movable }) => !movable).map(({ id }) => id));
 let attempt = await createAttempt(crossroads);
 const view = new SceneView(canvas, { bodies: attempt.bodies, markings });
 view.show(attempt.poses());
@@ -28,9 +31,17 @@ const presence = new Presence({
 	},
 });
 
-listenForCameraInput(canvas, { gesture, presence }, {
+const actionControl = new ActionControl({ attempt: () => attempt, view, gesture });
+
+listenForSceneInput(canvas, { gesture, presence }, {
 	onDrag: (right, down) => orbit.orbit(-right * DEGREES_PER_SCREEN_HEIGHT, down * DEGREES_PER_SCREEN_HEIGHT),
 	onZoom: (factor, at) => orbit.zoom(factor, view.pointUnder(at) ?? orbit.target),
+	onTap: (at, reach) => {
+		gesture.tap();
+		// Breaks Stillness if it still holds: nothing is offered before time flows.
+		attempt.advance(0, true);
+		actionControl.offer(view.bodyUnder(at, { reach, background: scenery }));
+	},
 });
 
 let isRetrying = false;
@@ -43,6 +54,7 @@ const controls = new Controls({
 		attempt = await createAttempt(crossroads);
 		abandoned.destroy();
 		// What the player was doing a moment ago must not break the new Stillness.
+		actionControl.offer(undefined);
 		gesture.stop();
 		orbit.returnToOpeningView();
 		isRetrying = false;
@@ -67,5 +79,7 @@ requestAnimationFrame(function frame(now) {
 	showPhase();
 	orbit.riseClear();
 	view.render(orbit.position, orbit.target);
+	// After the camera has moved, so that the icon stays on its object.
+	actionControl.update();
 	requestAnimationFrame(frame);
 });

@@ -23,3 +23,5 @@ Read the milestone spec (sections "Outcome and Rating", "Interaction", "Testing 
 ## Comments
 
 **2026-12-27, agent.** The owner asked for the Release control early, so it was built right after ticket 04: the icon, the Released phase, and `releasedRate` in the Scenario's `tuning`, with tests that it runs to Ended at real speed and gives the same Harm and hash as waiting. Still to do here for Release: refuse Actions after it, and write its step to the input log (neither exists before ticket 05).
+
+**2026-12-27, agent (from ticket 05).** Actions are now refused after Release, with a test. The input log exists (`attempt.log`: step, object, snapped aim) but does not hold the step of Release yet, and nothing re-runs an Attempt from it.

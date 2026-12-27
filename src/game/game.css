@@ -32,10 +32,12 @@ body {
 	-webkit-user-select: none;
 }
 
+#action[hidden],
 #controls [hidden] {
 	display: none;
 }
 
+#action svg,
 #controls svg {
 	display: block;
 	fill: none;
@@ -61,6 +63,33 @@ body {
 	border-radius: 28px;
 	background: rgb(255 255 255 / 0.85);
 	color: #3a424c;
+}
+
+/* Placed on its object by its middle. */
+#action {
+	position: fixed;
+	top: -28px;
+	left: -28px;
+	width: 56px;
+	height: 56px;
+	padding: 13px;
+	border: 0;
+	border-radius: 28px;
+	background: rgb(255 255 255 / 0.85);
+	color: #3a424c;
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* Out of the way of the preview, and still there to come back to. */
+#action.aiming {
+	background: rgb(255 255 255 / 0.3);
+	color: rgb(58 66 76 / 0.5);
+	cursor: grabbing;
 }
 
 #retry {
@@ -128,6 +157,7 @@ body {
 /* A phone held upright. */
 @media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
 	#game,
+	#action,
 	#controls {
 		display: none;
 	}

@@ -1,7 +1,7 @@
 import { gap, type GestureSense, type Point, type Tracker } from "./gesture-sense";
 import type { Presence } from "./presence";
 
-export interface CameraInput {
+export interface SceneInput {
 	/** One finger or the mouse dragged, as fractions of the element's height. */
 	onDrag(right: number, down: number): void;
 	/**
@@ -9,7 +9,15 @@ export interface CameraInput {
 	 * and the point of the page it happened at.
 	 */
 	onZoom(factor: number, at: Point): void;
+	/** Touched and let go without moving. `reach` is how far from the point the player may have meant, in CSS pixels. */
+	onTap(at: Point, reach: number): void;
 }
+
+/** A finger that stays longer than this is resting, not tapping, in milliseconds. */
+const LONGEST_TAP = 500;
+/** A finger covers what it touches, so it cannot be as precise as a mouse. */
+const FINGER_REACH = 16;
+const MOUSE_REACH = 4;
 
 const WHEEL_ZOOM_PER_PIXEL = 0.0015;
 /** Browsers report a trackpad pinch as a wheel with Ctrl held, in much smaller amounts. */
@@ -17,18 +25,21 @@ const TRACKPAD_PINCH_ZOOM_PER_PIXEL = 0.01;
 const PIXELS_PER_WHEEL_LINE = 16;
 
 /**
- * Turns touch and mouse events on an element into camera moves. The camera only ever moves as part of a
+ * Turns touch and mouse events on an element into camera moves and taps. The camera only ever moves as part of a
  * Gesture, and never while the player is away and time is frozen.
  */
-export function listenForCameraInput(
+export function listenForSceneInput(
 	element: HTMLElement,
 	{ gesture, presence }: { gesture: GestureSense; presence: Presence },
-	{ onDrag, onZoom }: CameraInput,
+	{ onDrag, onZoom, onTap }: SceneInput,
 ): void {
 	const pointers = new Map<number, Tracker>();
+	/** The pointer that may turn out to be a tap: down alone, since this moment. */
+	let tapping: { readonly pointer: number; readonly since: number } | undefined;
 
 	element.addEventListener("pointerdown", (event) => {
 		element.setPointerCapture(event.pointerId);
+		tapping = pointers.size === 0 ? { pointer: event.pointerId, since: performance.now() } : undefined;
 		pointers.set(event.pointerId, gesture.track({ x: event.clientX, y: event.clientY }));
 	});
 
@@ -44,6 +55,13 @@ export function listenForCameraInput(
 			const other = [...pointers].find(([id]) => id !== event.pointerId)?.[1].at;
 			if (other) onZoom(pinchGap(from, other) / pinchGap(to, other), { x: (to.x + other.x) / 2, y: (to.y + other.y) / 2 });
 		}
+	});
+
+	element.addEventListener("pointerup", (event) => {
+		const tracker = pointers.get(event.pointerId);
+		if (!tracker || tracker.hasMoved || tapping?.pointer !== event.pointerId) return;
+		if (performance.now() - tapping.since > LONGEST_TAP) return;
+		onTap({ x: event.clientX, y: event.clientY }, event.pointerType === "mouse" ? MOUSE_REACH : FINGER_REACH);
 	});
 
 	for (const end of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
