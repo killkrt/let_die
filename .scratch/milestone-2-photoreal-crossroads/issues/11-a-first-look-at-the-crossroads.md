@@ -1,0 +1,11 @@
+# A first look at the crossroads
+
+Type: prototype
+Status: open
+Blocked by: 07, 08, 15
+
+## Question
+
+Does one corner of the crossroads, built the intended way, look real enough on the owner's phone?
+
+Build a throwaway slice: one corner of the scene from free assets, with baked light, one object that physics moves and one vehicle, assembled by script as "Baked light by script" found possible, within the budgets of "What a recent phone can afford", in the place chosen in "The place and the light". Show both light splits named in "Baked light by script" (sun real-time with the rest baked; everything baked). The owner judges it on a phone. The answer records whether the bar is reachable, what looked false, and which patches of the map's fog it clears (wreckage, image treatment, shapes from models).
