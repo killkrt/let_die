@@ -1,10 +1,12 @@
 import { createAttempt, type Phase } from "../attempt/attempt";
 import { crossroads } from "../scenarios/crossroads";
 import { ActionControl } from "./action-control";
+import { BestRating } from "./best-rating";
 import { Controls } from "./controls";
 import { GestureSense } from "./gesture-sense";
 import { OrbitCamera } from "./orbit-camera";
 import { Presence } from "./presence";
+import { ReplayViewer } from "./replay-viewer";
 import { listenForSceneInput } from "./scene-input";
 import { SceneView } from "./scene-view";
 
@@ -44,6 +46,8 @@ listenForSceneInput(canvas, { gesture, presence }, {
 	},
 });
 
+const best = new BestRating("crossroads");
+const replayViewer = new ReplayViewer();
 let isRetrying = false;
 const controls = new Controls({
 	onRelease: () => attempt.release(),
@@ -62,21 +66,36 @@ const controls = new Controls({
 });
 
 let shownPhase: Phase | undefined;
-/** Brings the icons and the colours of the people up to date, only when the phase has changed. */
+/** Brings the icons up to date and opens or closes the Replay, only when the phase has changed. */
 function showPhase(): void {
 	if (attempt.phase === shownPhase) return;
 	shownPhase = attempt.phase;
-	controls.show(attempt);
-	view.showHarms(attempt.phase === "Ended" ? attempt.harms() : []);
+	if (attempt.rating !== undefined) best.record(attempt.rating);
+	controls.show(attempt, best.value);
+	if (attempt.replay) replayViewer.open(attempt.replay);
+	else replayViewer.close();
+}
+
+let showsHarms = false;
+/** Colours the people by their Harm where the Attempt has ended: not earlier in the Replay, as they were not then either. */
+function showHarms(): void {
+	const isOver = attempt.phase === "Ended" && replayViewer.isAtEnd;
+	if (isOver === showsHarms) return;
+	showsHarms = isOver;
+	view.showHarms(isOver ? attempt.harms() : []);
 }
 
 requestAnimationFrame(function frame(now) {
 	// A frame can be stamped slightly earlier than the moment the player came back.
 	const seconds = Math.max(now - lastFrame, 0) / 1000;
 	lastFrame = now;
-	if (presence.isHere) attempt.advance(seconds, gesture.inProgress);
-	view.show(attempt.poses());
+	if (presence.isHere) {
+		attempt.advance(seconds, gesture.inProgress);
+		replayViewer.advance(seconds);
+	}
 	showPhase();
+	view.show(replayViewer.poses ?? attempt.poses());
+	showHarms();
 	orbit.riseClear();
 	view.render(orbit.position, orbit.target);
 	// After the camera has moved, so that the icon stays on its object.

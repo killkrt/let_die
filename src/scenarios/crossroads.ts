@@ -286,5 +286,6 @@ export const crossroads: Scenario = {
 		injuredThreshold: 2.5,
 		deadThreshold: 10,
 		longestAttempt: 20,
+		ratingCosts: { injured: 1, deadBystander: 2, extraAction: 1 },
 	},
 };

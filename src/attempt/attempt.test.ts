@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import { crossroads } from "../scenarios/crossroads";
 import { UNROTATED } from "../physics/pose";
-import { box, type Vector } from "../physics/shapes";
+import type { Vector } from "../physics/shapes";
 import { createAttempt } from "./attempt";
-import { harmsOf, playFor, playUntilEnded, poseOf, positionOf, start } from "./play.test-support";
+import { cartHeadingForPerson, harmsOf, playFor, playUntilEnded, poseOf, positionOf, start } from "./play.test-support";
 import type { Person, Scenario, SceneObject } from "./scenario";
 
 const facingPlusX = [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const;
@@ -373,28 +373,6 @@ test("a retry starts from exactly the same Stillness and, without Actions, ends 
 
 function strollerAlongX(walk: Person["walk"]): Person {
 	return { id: "stroller", role: "Bystander", posture: "standing", pose: { position: [0, 0, 40], rotation: facingPlusX }, walk };
-}
-
-/** A person standing at the origin on level ground, and a cart whose front is 2 m from them. */
-function cartHeadingForPerson({ mass, speed, brakesAt }: { mass: number; speed: number; brakesAt?: number }): Scenario {
-	const wheel = (x: number, z: number) => ({ centre: [x, 0.3, z], radius: 0.3, halfWidth: 0.05 }) as const;
-	return {
-		...crossroads,
-		objects: [
-			{
-				id: "ground",
-				parts: [{ shape: box(50, 1, 50), material: "asphalt", pose: { position: [0, -1, 0], rotation: UNROTATED } }],
-				pose: { position: [0, 0, 0], rotation: UNROTATED },
-			},
-			{
-				id: "cart",
-				parts: [{ shape: box(0.6, 0.4, 1), material: "barrier", pose: { position: [0, 0.9, 0], rotation: UNROTATED } }],
-				pose: { position: [0, 0, -3], rotation: UNROTATED },
-				movable: { mass, rolling: { wheels: [wheel(-0.5, -0.7), wheel(0.5, -0.7), wheel(-0.5, 0.7), wheel(0.5, 0.7)], speed, brakesAt } },
-			},
-		],
-		people: [{ id: "reader", role: "Endangered", posture: "standing", pose: { position: [0, 0, 0], rotation: UNROTATED } }],
-	};
 }
 
 function distance(a: Vector, b: Vector): number {

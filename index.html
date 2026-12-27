@@ -11,6 +11,10 @@
 		<canvas id="game"></canvas>
 		<button id="action" type="button" aria-label="Action" hidden></button>
 		<div id="controls">
+			<div id="best" hidden>
+				<svg viewBox="0 0 24 24"><path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0zM7.5 5.5H4q0 5 4 5.5M16.5 5.5H20q0 5-4 5.5M12 14v5M8 20h8" /></svg>
+				<div id="best-rating" class="rating" role="img"></div>
+			</div>
 			<button id="retry" type="button" aria-label="Retry" hidden>
 				<svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.4-5.3" /><path d="M7.6 2.8v4.1h4.1" /></svg>
 			</button>
@@ -20,7 +24,17 @@
 			<div id="ending" hidden>
 				<svg id="won" viewBox="0 0 24 24" role="img" aria-label="Won"><circle cx="12" cy="12" r="10" /><path d="M7 12.5l3.5 3.5L17 8.8" /></svg>
 				<svg id="lost" viewBox="0 0 24 24" role="img" aria-label="Lost"><circle cx="12" cy="12" r="10" /><path d="M8 8l8 8M16 8l-8 8" /></svg>
+				<div id="rating" class="rating" role="img"></div>
 				<div id="harms"></div>
+			</div>
+			<div id="replay" hidden>
+				<button id="replay-toggle" type="button" aria-label="Play or pause the Replay">
+					<svg id="play" viewBox="0 0 24 24"><path class="filled" d="M7 4.5l12 7.5-12 7.5z" /></svg>
+					<svg id="pause" viewBox="0 0 24 24" hidden><path d="M8.5 5.5v13M15.5 5.5v13" /></svg>
+				</button>
+				<div id="scrubber">
+					<input id="scrubber-bar" type="range" min="0" max="1" step="any" aria-label="Moment of the Replay" />
+				</div>
 			</div>
 		</div>
 		<template id="action-swerve">
@@ -31,6 +45,9 @@
 		</template>
 		<template id="action-roll">
 			<svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="5.5" /><path d="M8 14v-2.5M16 14h6M19 11l3 3-3 3M3 21.5h18" /></svg>
+		</template>
+		<template id="rating-mark">
+			<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" /></svg>
 		</template>
 		<template id="harm-Unharmed">
 			<svg viewBox="0 0 24 24" role="img" aria-label="Unharmed"><circle class="head" cx="12" cy="4" r="2.4" /><path d="M12 8.5v6M8 14V9.5q0-1 1-1h6q1 0 1 1V14M9.8 21.5v-7h4.4v7" /></svg>

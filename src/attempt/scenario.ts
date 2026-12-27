@@ -153,6 +153,14 @@ export interface Tuning {
 	readonly deadThreshold: number;
 	/** The cap on the length of an Attempt, in seconds of game time, should something never come to rest. */
 	readonly longestAttempt: number;
+	/** What lowers the Rating of a won Attempt, and by how much each time. Whole numbers. */
+	readonly ratingCosts: {
+		/** For each Injured person, Endangered or not. */
+		readonly injured: number;
+		readonly deadBystander: number;
+		/** For each Action beyond the first. */
+		readonly extraAction: number;
+	};
 }
 
 /** One self-contained level, described as data only. Metres, seconds and kilograms; y is up. */

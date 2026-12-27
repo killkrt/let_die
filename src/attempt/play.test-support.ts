@@ -1,15 +1,19 @@
 import { onTestFinished } from "vitest";
 import { crossroads } from "../scenarios/crossroads";
-import type { Pose } from "../physics/pose";
-import type { Vector } from "../physics/shapes";
+import { type Pose, UNROTATED } from "../physics/pose";
+import { box, type Vector } from "../physics/shapes";
 import { type Attempt, createAttempt } from "./attempt";
 import type { Scenario } from "./scenario";
 
-// How the tests play an Attempt and read what a player could see of it.
+// How the tests set up and play an Attempt, and read what a player could see of it.
 
 /** Creates an Attempt and frees it when the test is over. */
 export async function start(scenario: Scenario): Promise<Attempt> {
-	const attempt = await createAttempt(scenario);
+	return untilTestEnds(await createAttempt(scenario));
+}
+
+/** Frees an Attempt when the test is over. */
+export function untilTestEnds(attempt: Attempt): Attempt {
 	onTestFinished(() => attempt.destroy());
 	return attempt;
 }
@@ -44,4 +48,26 @@ export function poseOf(attempt: Attempt, id: string): Pose {
 
 export function positionOf(attempt: Attempt, id: string): Vector {
 	return poseOf(attempt, id).position;
+}
+
+/** A person standing at the origin on level ground, and a cart whose front is 2 m from them. */
+export function cartHeadingForPerson({ mass, speed, brakesAt }: { mass: number; speed: number; brakesAt?: number }): Scenario {
+	const wheel = (x: number, z: number) => ({ centre: [x, 0.3, z], radius: 0.3, halfWidth: 0.05 }) as const;
+	return {
+		...crossroads,
+		objects: [
+			{
+				id: "ground",
+				parts: [{ shape: box(50, 1, 50), material: "asphalt", pose: { position: [0, -1, 0], rotation: UNROTATED } }],
+				pose: { position: [0, 0, 0], rotation: UNROTATED },
+			},
+			{
+				id: "cart",
+				parts: [{ shape: box(0.6, 0.4, 1), material: "barrier", pose: { position: [0, 0.9, 0], rotation: UNROTATED } }],
+				pose: { position: [0, 0, -3], rotation: UNROTATED },
+				movable: { mass, rolling: { wheels: [wheel(-0.5, -0.7), wheel(0.5, -0.7), wheel(-0.5, 0.7), wheel(0.5, 0.7)], speed, brakesAt } },
+			},
+		],
+		people: [{ id: "reader", role: "Endangered", posture: "standing", pose: { position: [0, 0, 0], rotation: UNROTATED } }],
+	};
 }

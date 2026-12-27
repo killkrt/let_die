@@ -1,6 +1,8 @@
 import { MANNEQUIN_PARTS } from "../people/mannequin-parts";
 import { type Pose, poseBetween, UNROTATED } from "../physics/pose";
 import { type Aim, snapAim } from "./aims";
+import { rate } from "./rating";
+import { Recording, type Replay } from "./recording";
 import type { Action, BodyPart, Person, Scenario, SceneObject, Tuning } from "./scenario";
 import { createSimulation, STEPS_PER_SECOND } from "./simulation";
 import { wheelPart } from "./wheels";
@@ -33,6 +35,14 @@ export interface PerformedAction {
 	readonly aim: Aim;
 }
 
+/** Everything the player did that counts, which is all it takes to reproduce an Attempt. */
+export interface InputLog {
+	/** In the order they were performed. */
+	readonly actions: readonly PerformedAction[];
+	/** How many steps had run at Release, if there was one. */
+	readonly release?: number;
+}
+
 /** One play-through of a Scenario. Holds the rules of the game and knows nothing about graphics or input devices. */
 export interface Attempt {
 	readonly phase: Phase;
@@ -48,12 +58,16 @@ export interface Attempt {
 	actionOn(object: string): Action | undefined;
 	/** Performs the Action of this object at this instant, with the nearest aim it allows. False if there is no such Action now, and then nothing happens. */
 	perform(object: string, aim: Aim): boolean;
-	/** The Actions performed so far, in order. */
-	readonly log: readonly PerformedAction[];
+	/** What the player has done so far. */
+	readonly log: InputLog;
 	/** What has happened to each person so far, in the order of the Scenario. */
 	harms(): readonly PersonHarm[];
 	/** Whether the Endangered were saved. Undefined until the Attempt has ended. */
 	readonly outcome: Outcome | undefined;
+	/** The grade of a won Attempt, from 1 to 5. Undefined until it has ended, and when it is lost. */
+	readonly rating: number | undefined;
+	/** The whole Attempt, to look at again. Undefined until it has ended. Can still be used after `destroy`. */
+	readonly replay: Replay | undefined;
 	/**
 	 * Fingerprint of everything the physics engine knows: equal on every device after the same Attempt (ADR 0001).
 	 * Not to be compared during Stillness, when the engine has not filled in all of its state yet.
@@ -64,6 +78,34 @@ export interface Attempt {
 }
 
 export async function createAttempt(scenario: Scenario): Promise<Attempt> {
+	return (await setUp(scenario)).attempt;
+}
+
+/** Plays a whole Attempt again from its input log alone, as fast as it can, and returns it Ended. Fails if the log does not fit the Scenario. */
+export async function rerunAttempt(scenario: Scenario, { actions, release }: InputLog): Promise<Attempt> {
+	const { attempt, step } = await setUp(scenario);
+	// Breaks Stillness without letting any time pass.
+	attempt.advance(0, true);
+
+	let done = 0;
+	for (let steps = 0; attempt.phase !== "Ended"; steps++) {
+		for (let next = actions[done]; next?.step === steps; next = actions[done]) {
+			if (!attempt.perform(next.object, next.aim)) break;
+			done += 1;
+		}
+		if (steps === release) attempt.release();
+		step();
+	}
+
+	if (done < actions.length || attempt.log.release !== release) {
+		attempt.destroy();
+		throw new Error("This input log cannot be re-run: it does not fit the Scenario");
+	}
+	return attempt;
+}
+
+/** An Attempt, and the way to run one step of it whatever the speed of time. */
+async function setUp(scenario: Scenario): Promise<{ attempt: Attempt; step(): void }> {
 	const { objects, people, actions, tuning } = scenario;
 	const bodies = [...objects.map(objectBody), ...people.flatMap(mannequinBodies)];
 
@@ -72,10 +114,13 @@ export async function createAttempt(scenario: Scenario): Promise<Attempt> {
 	let phase: Phase = "Stillness";
 	let latest = simulation.poses();
 	let previous = latest;
+	const mostSteps = Math.ceil(tuning.longestAttempt * STEPS_PER_SECOND);
+	const recording = new Recording(latest, { stepsPerSecond: STEPS_PER_SECOND, mostSteps });
 	/** Game time not simulated yet, in steps: always less than one between calls. */
 	let pending = 0;
 	const used = new Set<Action>();
-	const log: PerformedAction[] = [];
+	const performed: PerformedAction[] = [];
+	let release: number | undefined;
 
 	const actionOn = (object: string): Action | undefined => {
 		if (phase !== "Drift" && phase !== "Rush") return undefined;
@@ -85,7 +130,32 @@ export async function createAttempt(scenario: Scenario): Promise<Attempt> {
 	const harms = (): PersonHarm[] =>
 		simulation.strongestImpacts().map(({ person, impact }) => ({ person, harm: harmFrom(impact, tuning) }));
 
-	return {
+	/** How many people came to this Harm, of one role or of any. */
+	const count = (harm: Harm, role?: Person["role"]): number => {
+		const harmed = new Set(harms().filter((person) => person.harm === harm).map(({ person }) => person));
+		return people.filter((person) => harmed.has(person.id) && (role === undefined || person.role === role)).length;
+	};
+
+	const outcome = (): Outcome | undefined => {
+		if (!hasEnded()) return undefined;
+		return count("Dead", "Endangered") > 0 ? "lost" : "won";
+	};
+
+	const hasEnded = () => phase === "Ended";
+
+	const step = (): void => {
+		simulation.step();
+		previous = latest;
+		latest = simulation.poses();
+		recording.add(latest);
+		if (simulation.isAtRest() || simulation.steps >= mostSteps) {
+			phase = "Ended";
+			// There is no next step to move towards: show where everything ended up.
+			previous = latest;
+		}
+	};
+
+	const attempt: Attempt = {
 		get phase() {
 			return phase;
 		},
@@ -101,21 +171,15 @@ export async function createAttempt(scenario: Scenario): Promise<Attempt> {
 			if (phase === "Stillness") return;
 
 			pending += realSeconds * timeRate(phase, tuning) * STEPS_PER_SECOND;
-			while (pending >= 1) {
+			while (pending >= 1 && !hasEnded()) {
 				pending -= 1;
-				simulation.step();
-				previous = latest;
-				latest = simulation.poses();
-				if (simulation.isAtRest() || simulation.steps >= tuning.longestAttempt * STEPS_PER_SECOND) {
-					phase = "Ended";
-					// There is no next step to move towards: show where everything ended up.
-					previous = latest;
-					return;
-				}
+				step();
 			}
 		},
 		release() {
-			if (phase === "Drift" || phase === "Rush") phase = "Released";
+			if (phase !== "Drift" && phase !== "Rush") return;
+			phase = "Released";
+			release = simulation.steps;
 		},
 		actionOn,
 		perform(object, aim) {
@@ -123,20 +187,29 @@ export async function createAttempt(scenario: Scenario): Promise<Attempt> {
 			const snapped = action && snapAim(action, aim);
 			if (!action || !snapped) return false;
 			used.add(action);
-			log.push({ step: simulation.steps, object, aim: snapped });
+			performed.push({ step: simulation.steps, object, aim: snapped });
 			simulation.perform(action, snapped);
 			return true;
 		},
-		log,
+		get log() {
+			return { actions: [...performed], release };
+		},
 		harms,
 		get outcome() {
-			if (phase !== "Ended") return undefined;
-			const dead = new Set(harms().filter(({ harm }) => harm === "Dead").map(({ person }) => person));
-			return people.some(({ id, role }) => role === "Endangered" && dead.has(id)) ? "lost" : "won";
+			return outcome();
+		},
+		get rating() {
+			if (outcome() !== "won") return undefined;
+			const won = { injured: count("Injured"), deadBystanders: count("Dead", "Bystander"), actions: performed.length };
+			return rate(won, tuning);
+		},
+		get replay() {
+			return hasEnded() ? recording.replay : undefined;
 		},
 		hash: () => simulation.hash(),
 		destroy: () => simulation.destroy(),
 	};
+	return { attempt, step };
 }
 
 /** The speed of time while it flows, relative to real speed. */

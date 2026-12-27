@@ -27,7 +27,7 @@ test("objects offer their Action only once time flows, and no longer after Relea
 	attempt.release();
 	expect(attempt.actionOn("car")).toBeUndefined();
 	expect(attempt.perform("car", TOWARDS_THE_TRUCK)).toBe(false);
-	expect(attempt.log).toEqual([]);
+	expect(attempt.log.actions).toEqual([]);
 });
 
 test("everything else, people included, offers no Action and refuses one", async () => {
@@ -41,7 +41,7 @@ test("everything else, people included, offers no Action and refuses one", async
 		expect(attempt.actionOn(id)).toBeUndefined();
 		expect(attempt.perform(id, towards(1, 0))).toBe(false);
 	}
-	expect(attempt.log).toEqual([]);
+	expect(attempt.log.actions).toEqual([]);
 	expect(attempt.hash()).toBe(before);
 });
 
@@ -53,7 +53,7 @@ test("an Action can be performed once, through any of its objects", async () => 
 	expect(attempt.actionOn("bin 2")).toBeUndefined();
 	expect(attempt.actionOn("bin 1")).toBeUndefined();
 	expect(attempt.perform("bin 1", towards(1, 0))).toBe(false);
-	expect(attempt.log).toHaveLength(1);
+	expect(attempt.log.actions).toHaveLength(1);
 	expect(attempt.actionOn("car")).toBeDefined();
 });
 
@@ -76,11 +76,25 @@ test("the log keeps the step and the aim snapped to the grid and to the allowed 
 	outside.advance(1 / 60, true);
 	outside.perform(BARRIER, position(-40, 25));
 
-	expect(attempt.log[0]).toMatchObject({ object: BARRIER, aim: position(-1, -12.5) });
-	expect(attempt.log[1]).toMatchObject({ object: "car", aim: towards(-1, 0) });
+	expect(attempt.log.actions[0]).toMatchObject({ object: BARRIER, aim: position(-1, -12.5) });
+	expect(attempt.log.actions[1]).toMatchObject({ object: "car", aim: towards(-1, 0) });
 	// 10 s of Rush is 1 s of game time, 120 steps.
-	for (const { step } of attempt.log) expect(Math.abs(step - 120)).toBeLessThanOrEqual(1);
-	expect(outside.log[0]?.aim).toEqual(position(-2.5, -10.5));
+	for (const { step } of attempt.log.actions) expect(Math.abs(step - 120)).toBeLessThanOrEqual(1);
+	expect(outside.log.actions[0]?.aim).toEqual(position(-2.5, -10.5));
+});
+
+test("the log keeps the step of Release, once there is one", async () => {
+	const attempt = await start(crossroads);
+	attempt.release();
+	playFor(attempt, 10, true);
+	expect(attempt.log.release).toBeUndefined();
+
+	attempt.release();
+	playFor(attempt, 1, false);
+	attempt.release();
+
+	// 10 s of Rush is 1 s of game time, 120 steps.
+	expect(Math.abs((attempt.log.release ?? 0) - 120)).toBeLessThanOrEqual(1);
 });
 
 test("the barrier slides to where it was aimed and stops there", async () => {
@@ -178,7 +192,7 @@ test("the same input log performed twice gives the same Harm and hash", async ()
 	};
 
 	const first = await play();
-	expect(first.log).toHaveLength(3);
+	expect(first.log.actions).toHaveLength(3);
 	expect(await play()).toEqual(first);
 });
 
