@@ -9,6 +9,25 @@
 	</head>
 	<body>
 		<canvas id="game"></canvas>
+		<div id="controls">
+			<button id="retry" type="button" aria-label="Retry" hidden>
+				<svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.4-5.3" /><path d="M7.6 2.8v4.1h4.1" /></svg>
+			</button>
+			<div id="ending" hidden>
+				<svg id="won" viewBox="0 0 24 24" role="img" aria-label="Won"><circle cx="12" cy="12" r="10" /><path d="M7 12.5l3.5 3.5L17 8.8" /></svg>
+				<svg id="lost" viewBox="0 0 24 24" role="img" aria-label="Lost"><circle cx="12" cy="12" r="10" /><path d="M8 8l8 8M16 8l-8 8" /></svg>
+				<div id="harms"></div>
+			</div>
+		</div>
+		<template id="harm-Unharmed">
+			<svg viewBox="0 0 24 24" role="img" aria-label="Unharmed"><circle class="head" cx="12" cy="4" r="2.4" /><path d="M12 8.5v6M8 14V9.5q0-1 1-1h6q1 0 1 1V14M9.8 21.5v-7h4.4v7" /></svg>
+		</template>
+		<template id="harm-Injured">
+			<svg viewBox="0 0 24 24" role="img" aria-label="Injured"><circle class="head" cx="7.5" cy="8.5" r="2.4" /><path d="M7.5 13v7H13M7.8 14.5l5 1.6M13 20v-4.5l6 4.5" /></svg>
+		</template>
+		<template id="harm-Dead">
+			<svg viewBox="0 0 24 24" role="img" aria-label="Dead"><circle class="head" cx="4" cy="17.5" r="2.4" /><path d="M8.5 17.5H15l7 1.8M9.5 17.5l3.5 3M15 17.5l6.5-1.4" /></svg>
+		</template>
 		<svg id="rotate-device" viewBox="0 0 100 100" role="img" aria-label="Rotate your device">
 			<rect class="before" x="14" y="12" width="32" height="56" rx="5" />
 			<rect x="32" y="56" width="56" height="32" rx="5" />

@@ -22,6 +22,81 @@ body {
 	-webkit-touch-callout: none;
 }
 
+#controls {
+	position: fixed;
+	inset: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+		max(12px, env(safe-area-inset-left));
+	/* Touches go through to the scene, except on a control. */
+	pointer-events: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+#controls [hidden] {
+	display: none;
+}
+
+#controls svg {
+	display: block;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+#controls .head {
+	fill: currentColor;
+	stroke: none;
+}
+
+#retry,
+#ending {
+	position: absolute;
+	border-radius: 28px;
+	background: rgb(255 255 255 / 0.85);
+	color: #3a424c;
+}
+
+#retry {
+	top: 0;
+	right: 0;
+	width: 56px;
+	height: 56px;
+	padding: 13px;
+	border: 0;
+	pointer-events: auto;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+}
+
+#ending {
+	bottom: 0;
+	left: 50%;
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 8px 18px 8px 8px;
+	transform: translateX(-50%);
+}
+
+#won,
+#lost {
+	width: 48px;
+	height: 48px;
+}
+
+#harms {
+	display: flex;
+	gap: 6px;
+}
+
+#harms svg {
+	width: 34px;
+	height: 34px;
+}
+
 #rotate-device {
 	display: none;
 	box-sizing: border-box;
@@ -39,7 +114,8 @@ body {
 
 /* A phone held upright. */
 @media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
-	#game {
+	#game,
+	#controls {
 		display: none;
 	}
 

@@ -1,62 +1,89 @@
 import type Jolt from "../../vendor/jolt/jolt-physics";
 import { type JoltModule, loadJolt } from "../physics/jolt";
 import { type Pose, rotate } from "../physics/pose";
+import { readPose } from "../physics/read-pose";
 import { createShape } from "../physics/shapes";
 import { hashPhysicsState } from "../physics/state-hash";
 import { createPhysics, LAYER_MOVING, LAYER_STATIC } from "../physics/world";
-import type { BodyPart, Rolling, SceneObject } from "./scenario";
+import { createCrowd, type PersonImpact } from "./crowd";
+import { listenForImpacts } from "./impacts";
+import type { BodyPart, Scenario, SceneObject } from "./scenario";
+import { createVehicle, type Vehicle } from "./vehicle";
 
 /** The simulation only ever advances by this fixed step; the speed of time changes how many steps run. */
 export const STEPS_PER_SECOND = 120;
 
-/** How far the wheels of a vehicle travel up and down, and how stiffly they are sprung. */
-const SUSPENSION = { min: 0.1, max: 0.4, frequency: 3, damping: 0.7 };
-const SUSPENSION_RADIANS_PER_SECOND = 2 * 3.14159 * SUSPENSION.frequency;
-/** How far the spring gives under the vehicle's own weight. */
-const SUSPENSION_SAG = 9.81 / (SUSPENSION_RADIANS_PER_SECOND * SUSPENSION_RADIANS_PER_SECOND);
+/** How much bodies grip what they slide on. */
+const FRICTION = 0.6;
 
-/** The physics of a Scenario's objects. */
+/** A body that stays slower than this for half a second is at rest, in metres per second. */
+const REST_SPEED = 0.1;
+
+/** The physics of a Scenario's objects and people. */
 export interface Simulation {
+	/** Game time so far, in steps. */
+	readonly steps: number;
 	step(): void;
-	/** Where each object is now, in the order they were given. */
+	/** Where each object is now and then each part of each person, in the order of the Scenario. */
 	poses(): Pose[];
+	strongestImpacts(): PersonImpact[];
+	/** Whether every object, and everyone who was struck, has stopped. Someone may still be walking. */
+	isAtRest(): boolean;
 	hash(): string;
 	/** Frees the memory of the physics engine, which the browser does not do by itself. */
 	destroy(): void;
 }
 
-export async function createSimulation(objects: readonly SceneObject[]): Promise<Simulation> {
+export async function createSimulation({ objects, people, tuning }: Scenario): Promise<Simulation> {
 	const jolt = await loadJolt();
 	const physics = createPhysics(jolt);
 	const system = physics.GetPhysicsSystem();
 	const bodyInterface = system.GetBodyInterface();
+	const settings = system.GetPhysicsSettings();
+	settings.mPointVelocitySleepThreshold = REST_SPEED;
+	system.SetPhysicsSettings(settings);
+	const impacts = listenForImpacts(jolt, system);
 	const vehicles: Vehicle[] = [];
 
 	const bodies = objects.map((object) => {
 		const body = createBody(jolt, system, object);
-		const rolling = object.movable?.rolling;
+		const { mass = 0, rolling } = object.movable ?? {};
 		bodyInterface.AddBody(body.GetID(), rolling ? jolt.EActivation_Activate : jolt.EActivation_DontActivate);
-		if (rolling) vehicles.push(createVehicle(jolt, system, body, rolling));
+		if (rolling) vehicles.push(createVehicle(jolt, system, body, { ...rolling, mass }));
+		if (object.movable) impacts.declare(body, { mass });
 		return body;
 	});
 
+	const crowd = createCrowd(jolt, system, impacts, {
+		people,
+		strikeThreshold: tuning.strikeThreshold,
+		friction: FRICTION,
+		stepSeconds: 1 / STEPS_PER_SECOND,
+	});
+
+	let steps = 0;
 	return {
-		step: () => physics.Step(1 / STEPS_PER_SECOND, 1),
-		poses: () => bodies.map(readPose),
+		get steps() {
+			return steps;
+		},
+		step() {
+			steps += 1;
+			const seconds = steps / STEPS_PER_SECOND;
+			for (const vehicle of vehicles) vehicle.beforeStep(seconds);
+			crowd.beforeStep(seconds);
+			physics.Step(1 / STEPS_PER_SECOND, 1);
+			crowd.afterStep();
+		},
+		poses: () => [...bodies.map(readPose), ...crowd.poses()],
+		strongestImpacts: () => crowd.strongestImpacts(),
+		isAtRest: () => crowd.isAtRest() && bodies.every((body) => !body.IsActive()),
 		hash: () => hashPhysicsState(jolt, system),
 		destroy() {
+			crowd.destroy();
 			for (const vehicle of vehicles) vehicle.destroy();
 			jolt.destroy(physics);
+			impacts.destroy();
 		},
-	};
-}
-
-function readPose(body: Jolt.Body): Pose {
-	const position = body.GetPosition();
-	const rotation = body.GetRotation();
-	return {
-		position: [position.GetX(), position.GetY(), position.GetZ()],
-		rotation: [rotation.GetX(), rotation.GetY(), rotation.GetZ(), rotation.GetW()],
 	};
 }
 
@@ -74,6 +101,7 @@ function createBody(jolt: JoltModule, system: Jolt.PhysicsSystem, { id, parts, p
 		movable ? jolt.EMotionType_Dynamic : jolt.EMotionType_Static,
 		movable ? LAYER_MOVING : LAYER_STATIC,
 	);
+	settings.mFriction = FRICTION;
 	if (movable) {
 		settings.mOverrideMassProperties = jolt.EOverrideMassProperties_CalculateInertia;
 		settings.mMassPropertiesOverride.mMass = movable.mass;
@@ -98,50 +126,4 @@ function createCompound(jolt: JoltModule, parts: readonly BodyPart[]): Jolt.Shap
 		for (const temporary of [rotation, position]) jolt.destroy(temporary);
 	}
 	return compound;
-}
-
-interface Vehicle {
-	destroy(): void;
-}
-
-/** Puts a body on sprung wheels with no engine and no brakes. */
-function createVehicle(
-	jolt: JoltModule,
-	system: Jolt.PhysicsSystem,
-	body: Jolt.Body,
-	{ wheels, speed }: Rolling,
-): Vehicle {
-	const settings = new jolt.VehicleConstraintSettings();
-	settings.mController = new jolt.WheeledVehicleControllerSettings();
-	for (const { centre, radius, halfWidth } of wheels) {
-		const wheel = new jolt.WheelSettingsWV();
-		// The spring starts just as compressed as the weight on it needs, so that the vehicle neither sinks nor hops.
-		wheel.mPosition.Set(centre[0], centre[1] + SUSPENSION.max - SUSPENSION_SAG, centre[2]);
-		wheel.mSuspensionMinLength = SUSPENSION.min;
-		wheel.mSuspensionMaxLength = SUSPENSION.max;
-		wheel.mSuspensionSpring.mFrequency = SUSPENSION.frequency;
-		wheel.mSuspensionSpring.mDamping = SUSPENSION.damping;
-		wheel.mRadius = radius;
-		wheel.mWidth = 2 * halfWidth;
-		wheel.mAngularDamping = 0;
-		wheel.mMaxSteerAngle = 0;
-		settings.mWheels.push_back(wheel);
-	}
-
-	const constraint = new jolt.VehicleConstraint(body, settings);
-	jolt.destroy(settings);
-	constraint.SetVehicleCollisionTester(new jolt.VehicleCollisionTesterCastCylinder(LAYER_MOVING));
-	wheels.forEach(({ radius }, index) => constraint.GetWheel(index).SetAngularVelocity(speed / radius));
-	system.AddConstraint(constraint);
-	const listener = new jolt.VehicleConstraintStepListener(constraint);
-	system.AddStepListener(listener);
-
-	return {
-		destroy() {
-			system.RemoveStepListener(listener);
-			jolt.destroy(listener);
-			// Also frees the constraint: the world holds the only counted reference to it.
-			system.RemoveConstraint(constraint);
-		},
-	};
 }

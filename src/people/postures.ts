@@ -3,8 +3,8 @@ import { MANNEQUIN_PARTS, type PartName } from "./mannequin-parts";
 
 export type Posture = "standing" | "seated";
 
-/** Turns a capsule that stands along y so that it lies along z. */
-const LYING = [SQRT_HALF, 0, 0, SQRT_HALF] as const;
+/** Turns a hanging limb so that it points to the front. */
+const LYING = [-SQRT_HALF, 0, 0, SQRT_HALF] as const;
 
 /** On a seat 0.45 m high, thighs level and forearms resting on a table 0.75 m high. */
 const SEATED: Record<PartName, Pose> = {

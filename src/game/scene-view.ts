@@ -21,11 +21,12 @@ import {
 	type Vector3,
 	WebGLRenderer,
 } from "three";
-import type { Body } from "../attempt/attempt";
+import type { Body, Harm, PersonHarm } from "../attempt/attempt";
 import type { Marking, Material } from "../attempt/scenario";
 import type { Pose } from "../physics/pose";
 import type { Shape } from "../physics/shapes";
 import type { Point } from "./gesture-sense";
+import { HARM_COLOURS } from "./harm-colours";
 import type { Obstacle } from "./orbit-camera";
 
 const COLOURS: Record<Material, string> = {
@@ -40,6 +41,7 @@ const COLOURS: Record<Material, string> = {
 	bin: "#4d6b57",
 	bicycle: "#39424e",
 	furniture: "#8a6f58",
+	wall: "#a08d80",
 	rubber: "#2b2e33",
 	glass: "#35424f",
 	person: "#e6c3a0",
@@ -53,6 +55,13 @@ const MAX_PIXEL_RATIO = 2;
 /** Lifts paint off the surface it is on, in metres. */
 const PAINT_LIFT = 0.01;
 
+interface BodyMesh {
+	readonly shape: Shape;
+	readonly mesh: Mesh;
+	/** What it is made of, whatever it is showing now. */
+	readonly material: MeshLambertMaterial;
+}
+
 export interface SceneViewOptions {
 	readonly bodies: readonly Body[];
 	readonly markings: readonly Marking[];
@@ -64,7 +73,8 @@ export class SceneView {
 	readonly #renderer: WebGLRenderer;
 	readonly #scene = new Scene();
 	readonly #camera = new PerspectiveCamera(VERTICAL_FIELD_OF_VIEW, 1, 0.1, 300);
-	readonly #bodies: readonly { group: Group; parts: readonly { shape: Shape; mesh: Mesh }[]; isPerson: boolean }[];
+	readonly #bodies: readonly { group: Group; parts: readonly BodyMesh[]; person?: string }[];
+	readonly #harmMaterials: Record<Harm, MeshLambertMaterial>;
 
 	constructor(canvas: HTMLCanvasElement, { bodies, markings }: SceneViewOptions) {
 		this.#canvas = canvas;
@@ -82,18 +92,21 @@ export class SceneView {
 			return material;
 		};
 
+		const harmMaterial = (harm: Harm) => new MeshLambertMaterial({ color: HARM_COLOURS[harm] });
+		this.#harmMaterials = { Unharmed: harmMaterial("Unharmed"), Injured: harmMaterial("Injured"), Dead: harmMaterial("Dead") };
 		this.#bodies = bodies.map((body) => {
 			const group = new Group();
-			const parts = body.parts.map(({ shape, material, pose }) => {
-				const mesh = new Mesh(createGeometry(shape), materialFor(material));
+			const parts = body.parts.map(({ shape, material: name, pose }) => {
+				const material = materialFor(name);
+				const mesh = new Mesh(createGeometry(shape), material);
 				mesh.castShadow = true;
 				mesh.receiveShadow = true;
 				place(mesh, pose);
 				group.add(mesh);
-				return { shape, mesh };
+				return { shape, mesh, material };
 			});
 			this.#scene.add(group);
-			return { group, parts, isPerson: body.person !== undefined };
+			return { group, parts, person: body.person };
 		});
 
 		for (const { material, size, pose } of markings) {
@@ -114,10 +127,19 @@ export class SceneView {
 		});
 	}
 
+	/** Colours the people given by their Harm, and everyone else as usual. */
+	showHarms(harms: readonly PersonHarm[]): void {
+		const harmOf = new Map(harms.map(({ person, harm }) => [person, harm]));
+		for (const { parts, person } of this.#bodies) {
+			const harm = person === undefined ? undefined : harmOf.get(person);
+			for (const { mesh, material } of parts) mesh.material = harm ? this.#harmMaterials[harm] : material;
+		}
+	}
+
 	/** Every shape as it was last shown. */
 	obstacles(): Obstacle[] {
-		return this.#bodies.flatMap(({ parts, isPerson }) =>
-			parts.map(({ shape, mesh }) => ({ shape, toLocal: mesh.matrixWorld.clone().invert(), isPerson })),
+		return this.#bodies.flatMap(({ parts, person }) =>
+			parts.map(({ shape, mesh }) => ({ shape, toLocal: mesh.matrixWorld.clone().invert(), isPerson: person !== undefined })),
 		);
 	}
 

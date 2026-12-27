@@ -39,6 +39,11 @@ export class OrbitCamera {
 		return this.#target.clone();
 	}
 
+	returnToOpeningView(): void {
+		this.#view = this.#settings.openingView;
+		this.#target = new Vector3(...this.#settings.target);
+	}
+
 	/** Turns around the Scenario by angles in degrees. */
 	orbit(azimuth: number, elevation: number): void {
 		const wanted = {

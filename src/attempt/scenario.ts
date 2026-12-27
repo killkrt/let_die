@@ -15,6 +15,7 @@ export type Material =
 	| "bin"
 	| "bicycle"
 	| "furniture"
+	| "wall"
 	| "rubber"
 	| "glass"
 	| "person";
@@ -26,7 +27,7 @@ export interface BodyPart {
 	readonly pose: Pose;
 }
 
-/** A wheel that rolls freely, on an axle along the object's x. */
+/** A wheel that no engine turns, on an axle along the object's x. */
 export interface Wheel {
 	readonly centre: Vector;
 	readonly radius: number;
@@ -46,6 +47,10 @@ export interface SceneObject {
 export interface Rolling {
 	readonly wheels: readonly Wheel[];
 	readonly speed: number;
+	/** How quickly it slows down by itself on its wheels, in metres per second squared. Without it, it coasts for ever. */
+	readonly resistance?: number;
+	/** When it brakes until it stands still, in seconds of game time. Without it, it never brakes. */
+	readonly brakesAt?: number;
 }
 
 export interface Person {
@@ -106,6 +111,14 @@ export interface Tuning {
 	readonly gestureThreshold: number;
 	/** How long a Gesture lasts after the last movement, in real seconds, so that a slow drag does not flicker into Drift. */
 	readonly gestureGrace: number;
+	/** The impact from which a person is thrown as a body, as the change of speed it gives them, in metres per second. */
+	readonly strikeThreshold: number;
+	/** The impact from which a person is Injured, measured in the same way. */
+	readonly injuredThreshold: number;
+	/** The impact from which a person is Dead, measured in the same way. */
+	readonly deadThreshold: number;
+	/** The cap on the length of an Attempt, in seconds of game time, should something never come to rest. */
+	readonly longestAttempt: number;
 }
 
 /** One self-contained level, described as data only. Metres, seconds and kilograms; y is up. */

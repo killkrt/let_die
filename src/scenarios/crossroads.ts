@@ -15,6 +15,7 @@ import { box, cylinder, type Shape, type Vector } from "../physics/shapes";
  *           cyclist                 car
  *   --------------+--+       +-----------
  *              table |       |
+ *          ==wall====|       |
  *
  * Poses feed the simulation: use only literals, + - * / and Math.sqrt.
  */
@@ -78,12 +79,14 @@ function slopeStrip(id: string, material: Material, minX: number, maxX: number, 
 	};
 }
 
-const streets: SceneObject[] = [
+const surroundings: SceneObject[] = [
 	block("street", "asphalt", [-60, -2, -110], [60, 0, 60]),
 	block("north-west corner", "pavement", [-60, -1, -110], [-4, KERB, -5]),
 	block("north-east corner", "pavement", [4, -1, -110], [60, KERB, -5]),
 	block("south-west corner", "pavement", [-60, -1, 5], [0, KERB, 60]),
 	block("south-east corner", "pavement", [8, -1, 5], [60, KERB, 60]),
+	// Low enough to see over from the Opening View, and what stops the truck.
+	block("garden wall", "wall", [-8, KERB, 14.7], [0, KERB + 1.2, 15.3]),
 	slopeStrip("slope", "asphalt", -4, 4, 0),
 	slopeStrip("slope west pavement", "pavement", -7, -4, KERB),
 	slopeStrip("slope east pavement", "pavement", 4, 7, KERB),
@@ -98,7 +101,7 @@ const truck: SceneObject = {
 		part("glass", box(1.05, 0.38, 0.03), [0, 2.35, 3.86]),
 	],
 	pose: onSlope(-2, 50),
-	movable: { mass: 12000, rolling: { wheels: wheels(0.5, 0.15, 1.1, [-2.7, -1.5, 2.8]), speed: 10 } },
+	movable: { mass: 12000, rolling: { wheels: wheels(0.5, 0.15, 1.1, [-2.7, -1.5, 2.8]), speed: 10, resistance: 0.2 } },
 };
 
 const car: SceneObject = {
@@ -109,7 +112,7 @@ const car: SceneObject = {
 		part("car", box(0.78, 0.03, 0.95), [0, 1.48, -0.25]),
 	],
 	pose: at(24, 0, -1.6, FACING_MINUS_X),
-	movable: { mass: 1200, rolling: { wheels: wheels(0.33, 0.12, 0.82, [-1.3, 1.3]), speed: 8 } },
+	movable: { mass: 1200, rolling: { wheels: wheels(0.33, 0.12, 0.82, [-1.3, 1.3]), speed: 8, brakesAt: 4 } },
 };
 
 const van: SceneObject = {
@@ -239,7 +242,7 @@ const markings: Marking[] = [
 
 export const crossroads: Scenario = {
 	objects: [
-		...streets,
+		...surroundings,
 		truck,
 		car,
 		van,
@@ -264,5 +267,14 @@ export const crossroads: Scenario = {
 			personClearance: 3,
 		},
 	},
-	tuning: { rushRate: 0.1, driftFractionOfRush: 0.5, gestureThreshold: 3, gestureGrace: 0.25 },
+	tuning: {
+		rushRate: 0.1,
+		driftFractionOfRush: 0.5,
+		gestureThreshold: 3,
+		gestureGrace: 0.25,
+		strikeThreshold: 0.5,
+		injuredThreshold: 2.5,
+		deadThreshold: 10,
+		longestAttempt: 20,
+	},
 };

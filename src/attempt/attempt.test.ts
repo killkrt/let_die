@@ -1,9 +1,9 @@
 import { expect, onTestFinished, test } from "vitest";
 import { crossroads } from "../scenarios/crossroads";
-import type { Pose } from "../physics/pose";
-import type { Vector } from "../physics/shapes";
+import { type Pose, UNROTATED } from "../physics/pose";
+import { box, type Vector } from "../physics/shapes";
 import { type Attempt, createAttempt } from "./attempt";
-import type { Person, Scenario } from "./scenario";
+import type { Person, Scenario, SceneObject } from "./scenario";
 
 const facingPlusX = [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const;
 const TRUCK_HALF_LENGTH = 3.85;
@@ -95,7 +95,7 @@ test("the truck rolls down the slope and through the crossing, keeping to its si
 		expect(x).toBeCloseTo(startX, 1);
 		previousZ = z;
 	}
-	playFor(attempt, 5, true);
+	playFor(attempt, 7, true);
 
 	// Past the crossing, which is centred on z = -8.5, and down on the level street.
 	const [, y, z] = positionOf(attempt, "truck");
@@ -167,6 +167,168 @@ test("the same timed Gestures give the same physics state hash", async () => {
 	expect(await play(41)).not.toBe(hash);
 });
 
+test("a person struck hard is thrown as a body in one piece", async () => {
+	const attempt = await start(cartHeadingForPerson({ mass: 1000, speed: 8 }));
+
+	playFor(attempt, 20, true);
+
+	const torso = positionOf(attempt, "reader: torso");
+	expect(torso[2]).toBeGreaterThan(3);
+	expect(torso[1]).toBeLessThan(0.6);
+	// No part of a jointed body can be further from the torso than the body is tall.
+	for (const { id } of attempt.bodies.filter(({ person }) => person === "reader")) {
+		expect(distance(positionOf(attempt, id), torso)).toBeLessThan(1.8);
+	}
+});
+
+test("a person struck while walking is thrown the way they were hit, at a speed that makes sense", async () => {
+	const scenario = cartHeadingForPerson({ mass: 1000, speed: 8 });
+	const walker: Person = {
+		id: "reader",
+		role: "Endangered",
+		posture: "standing",
+		pose: { position: [-0.5, 0, 0], rotation: facingPlusX },
+		walk: { speed: 2, distance: 5 },
+	};
+	const attempt = await start({ ...scenario, people: [walker] });
+
+	// A joint can whip a part forward, but never to twice the speed of the cart.
+	const fastest = 2 * 8;
+	const gameSeconds = 0.1 * scenario.tuning.rushRate;
+	let last = positionOf(attempt, "reader: torso");
+	for (let tenth = 0; tenth < 200; tenth++) {
+		playFor(attempt, 0.1, true);
+		const now = positionOf(attempt, "reader: torso");
+		expect(distance(last, now)).toBeLessThan(fastest * gameSeconds);
+		last = now;
+	}
+	expect(last[2]).toBeGreaterThan(2);
+});
+
+test("a person who walks into something heavy that stands still keeps walking, unharmed", async () => {
+	const scenario = cartHeadingForPerson({ mass: 2000, speed: 0 });
+	const walker: Person = {
+		id: "reader",
+		role: "Bystander",
+		posture: "standing",
+		pose: { position: [-3, 0, -3], rotation: facingPlusX },
+		walk: { speed: 1.5, distance: 6 },
+	};
+	// Something else has to keep rolling, or the Attempt would end before they get there.
+	const [ground, cart] = scenario.objects;
+	const rolling = { ...cartHeadingForPerson({ mass: 100, speed: 1 }).objects[1], id: "other cart", pose: { position: [20, 0, 0], rotation: UNROTATED } } as SceneObject;
+	const attempt = await start({ ...scenario, objects: [ground, cart, rolling] as SceneObject[], people: [walker] });
+
+	playFor(attempt, 45, true);
+
+	expectNear(positionOf(attempt, "reader: torso"), [3, 1.32, -3]);
+	expect(harmsOf(attempt)).toEqual({ reader: "Unharmed" });
+});
+
+test("a person barely touched does not react", async () => {
+	const attempt = await start(cartHeadingForPerson({ mass: 5, speed: 2 }));
+	const before = structuredClone(poseOf(attempt, "reader: torso"));
+
+	playFor(attempt, 25, true);
+
+	expect(positionOf(attempt, "cart")[2]).toBeGreaterThan(-1);
+	expect(poseOf(attempt, "reader: torso")).toEqual(before);
+});
+
+test.each([
+	{ blow: "a touch too light to move them", mass: 5, speed: 2, harm: "Unharmed", outcome: "won" },
+	{ blow: "a slow cart that knocks them down", mass: 1000, speed: 3, harm: "Injured", outcome: "won" },
+	{ blow: "a fast cart", mass: 1000, speed: 12, harm: "Dead", outcome: "lost" },
+])("an Endangered ends up $harm after $blow, and the Attempt is $outcome", async ({ mass, speed, harm, outcome }) => {
+	const attempt = await start(cartHeadingForPerson({ mass, speed, brakesAt: 1 }));
+	expect(attempt.outcome).toBeUndefined();
+
+	playUntilEnded(attempt);
+
+	expect(harmsOf(attempt)).toEqual({ reader: harm });
+	expect(attempt.outcome).toBe(outcome);
+});
+
+test("a Dead Bystander does not lose the Attempt", async () => {
+	const scenario = cartHeadingForPerson({ mass: 1000, speed: 12, brakesAt: 1 });
+	const attempt = await start({ ...scenario, people: scenario.people.map((person) => ({ ...person, role: "Bystander" })) });
+
+	playUntilEnded(attempt);
+
+	expect(harmsOf(attempt)).toEqual({ reader: "Dead" });
+	expect(attempt.outcome).toBe("won");
+});
+
+test("the thresholds of the Scenario decide the Harm an impact does", async () => {
+	const scenario = cartHeadingForPerson({ mass: 1000, speed: 12, brakesAt: 1 });
+	const attempt = await start({ ...scenario, tuning: { ...scenario.tuning, injuredThreshold: 90, deadThreshold: 100 } });
+
+	playUntilEnded(attempt);
+
+	expect(harmsOf(attempt)).toEqual({ reader: "Unharmed" });
+});
+
+test("the Attempt ends once everything is at rest, and nothing moves afterwards", async () => {
+	const attempt = await start(cartHeadingForPerson({ mass: 1000, speed: 3, brakesAt: 1 }));
+
+	const seconds = playUntilEnded(attempt);
+	expect(seconds).toBeLessThan(crossroads.tuning.longestAttempt);
+	const [poses, hash] = [structuredClone(attempt.poses()), attempt.hash()];
+	playFor(attempt, 20, true);
+
+	expect(attempt.phase).toBe("Ended");
+	expect(attempt.poses()).toEqual(poses);
+	expect(attempt.hash()).toBe(hash);
+});
+
+test("an Attempt in which something never stops ends at the cap of game time", async () => {
+	const scenario = cartHeadingForPerson({ mass: 1000, speed: 1 });
+	const attempt = await start({ ...scenario, people: [], tuning: { ...scenario.tuning, longestAttempt: 3 } });
+
+	playFor(attempt, 29.5, true);
+	expect(attempt.phase).toBe("Rush");
+	playFor(attempt, 1, true);
+	expect(attempt.phase).toBe("Ended");
+});
+
+test("doing nothing at the crossroads loses: the truck leaves both Endangered Dead and every Bystander Unharmed", async () => {
+	const attempt = await start(crossroads);
+
+	const seconds = playUntilEnded(attempt);
+
+	expect(seconds).toBeLessThan(crossroads.tuning.longestAttempt);
+	expect(harmsOf(attempt)).toEqual({
+		pedestrian: "Dead",
+		diner: "Dead",
+		"waiting at the kerb": "Unharmed",
+		cyclist: "Unharmed",
+		"by the van": "Unharmed",
+		walker: "Unharmed",
+	});
+	expect(attempt.outcome).toBe("lost");
+});
+
+test("left alone at the crossroads, the Attempt also ends at the cap when that comes first", async () => {
+	const attempt = await start({ ...crossroads, tuning: { ...crossroads.tuning, longestAttempt: 4.5 } });
+
+	expect(playUntilEnded(attempt)).toBeCloseTo(4.5, 1);
+	expect(harmsOf(attempt)).toMatchObject({ pedestrian: "Dead", diner: "Unharmed" });
+});
+
+test("a retry starts from exactly the same Stillness and, without Actions, ends exactly the same way", async () => {
+	const play = async () => {
+		const attempt = await createAttempt(crossroads);
+		const stillness = { phase: attempt.phase, poses: attempt.poses() };
+		playUntilEnded(attempt);
+		const end = { harms: harmsOf(attempt), poses: attempt.poses(), hash: attempt.hash() };
+		attempt.destroy();
+		return { stillness, end };
+	};
+
+	const first = await play();
+	expect(await play()).toEqual(first);
+});
+
 /** Creates an Attempt and frees it when the test is over. */
 async function start(scenario: Scenario): Promise<Attempt> {
 	const attempt = await createAttempt(scenario);
@@ -178,9 +340,52 @@ function strollerAlongX(walk: Person["walk"]): Person {
 	return { id: "stroller", role: "Bystander", posture: "standing", pose: { position: [0, 0, 40], rotation: facingPlusX }, walk };
 }
 
+/** A person standing at the origin on level ground, and a cart whose front is 2 m from them. */
+function cartHeadingForPerson({ mass, speed, brakesAt }: { mass: number; speed: number; brakesAt?: number }): Scenario {
+	const wheel = (x: number, z: number) => ({ centre: [x, 0.3, z], radius: 0.3, halfWidth: 0.05 }) as const;
+	return {
+		...crossroads,
+		objects: [
+			{
+				id: "ground",
+				parts: [{ shape: box(50, 1, 50), material: "asphalt", pose: { position: [0, -1, 0], rotation: UNROTATED } }],
+				pose: { position: [0, 0, 0], rotation: UNROTATED },
+			},
+			{
+				id: "cart",
+				parts: [{ shape: box(0.6, 0.4, 1), material: "barrier", pose: { position: [0, 0.9, 0], rotation: UNROTATED } }],
+				pose: { position: [0, 0, -3], rotation: UNROTATED },
+				movable: { mass, rolling: { wheels: [wheel(-0.5, -0.7), wheel(0.5, -0.7), wheel(-0.5, 0.7), wheel(0.5, 0.7)], speed, brakesAt } },
+			},
+		],
+		people: [{ id: "reader", role: "Endangered", posture: "standing", pose: { position: [0, 0, 0], rotation: UNROTATED } }],
+	};
+}
+
+function distance(a: Vector, b: Vector): number {
+	return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+
 /** Lets real time pass as the shell does, 60 frames a second. */
 function playFor(attempt: Attempt, realSeconds: number, gesture: boolean): void {
 	for (let frame = 0; frame < realSeconds * 60; frame++) attempt.advance(1 / 60, gesture);
+}
+
+/** Breaks Stillness, does nothing more, and returns how much game time the Attempt took. */
+function playUntilEnded(attempt: Attempt): number {
+	attempt.advance(1 / 60, true);
+	const { rushRate, driftFractionOfRush } = crossroads.tuning;
+	const gameSecondsPerFrame = rushRate * driftFractionOfRush / 60;
+	const mostFrames = 60 / gameSecondsPerFrame;
+	for (let frame = 1; frame < mostFrames; frame++) {
+		if (attempt.phase === "Ended") return frame * gameSecondsPerFrame;
+		attempt.advance(1 / 60, false);
+	}
+	throw new Error("The Attempt never ended");
+}
+
+function harmsOf(attempt: Attempt): Record<string, string> {
+	return Object.fromEntries(attempt.harms().map(({ person, harm }) => [person, harm]));
 }
 
 function poseOf(attempt: Attempt, id: string): Pose {

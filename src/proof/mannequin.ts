@@ -1,11 +1,9 @@
 import type Jolt from "../../vendor/jolt/jolt-physics";
 import type { JoltModule } from "../physics/jolt";
-import { type Joint, MANNEQUIN_PARTS, type PartName } from "../people/mannequin-parts";
-import { createShape, type Vector } from "../physics/shapes";
-
-function partIndex(name: PartName): number {
-	return MANNEQUIN_PARTS.findIndex((part) => part.name === name);
-}
+import { type Joint, MANNEQUIN_PARTS, partIndex } from "../people/mannequin-parts";
+import { createRagdollSettings } from "../people/ragdoll";
+import { UNROTATED } from "../physics/pose";
+import type { Vector } from "../physics/shapes";
 
 const TORSO = partIndex("torso");
 
@@ -27,30 +25,14 @@ export function createMannequin(
 	system: Jolt.PhysicsSystem,
 	{ feet, layer }: { feet: Vector; layer: number },
 ): Mannequin {
-	const settings = new jolt.RagdollSettings();
-	const skeleton = new jolt.Skeleton();
-	settings.mSkeleton = skeleton;
-	settings.mParts.resize(MANNEQUIN_PARTS.length);
-
-	MANNEQUIN_PARTS.forEach((part, index) => {
-		const name = new jolt.JPHString(part.name, part.name.length);
-		skeleton.AddJoint(name, part.joint ? partIndex(part.joint.parent) : -1);
-		jolt.destroy(name);
-
-		const body = settings.mParts.at(index);
-		body.SetShape(createShape(jolt, part.shape));
-		body.mPosition.Set(...offset(feet, part.centre));
-		body.mMotionType = jolt.EMotionType_Dynamic;
-		body.mObjectLayer = layer;
-		body.mOverrideMassProperties = jolt.EOverrideMassProperties_CalculateInertia;
-		body.mMassPropertiesOverride.mMass = part.mass;
-		if (part.joint) body.mToParent = createJoint(jolt, feet, part.joint);
+	const settings = createRagdollSettings(jolt, {
+		poses: MANNEQUIN_PARTS.map(({ centre }) => ({ position: offset(feet, centre), rotation: UNROTATED })),
+		createJoint: (joint) => createJoint(jolt, feet, joint),
+		adjust: (body) => {
+			body.mMotionType = jolt.EMotionType_Dynamic;
+			body.mObjectLayer = layer;
+		},
 	});
-
-	if (!settings.Stabilize()) throw new Error("Jolt could not stabilise the mannequin");
-	settings.DisableParentChildCollisions();
-	settings.CalculateBodyIndexToConstraintIndex();
-	settings.CalculateConstraintIndexToBodyIdxPair();
 
 	const ragdoll = settings.CreateRagdoll(0, 0, system);
 	ragdoll.AddToPhysicsSystem(jolt.EActivation_Activate);
@@ -77,6 +59,7 @@ export function createMannequin(
 	};
 }
 
+/** Leaves out which way the limb folds: that would change the pinned reference hash. */
 function createJoint(jolt: JoltModule, feet: Vector, joint: Joint): Jolt.TwoBodyConstraintSettings {
 	const settings = new jolt.SwingTwistConstraintSettings();
 	settings.mSpace = jolt.EConstraintSpace_WorldSpace;

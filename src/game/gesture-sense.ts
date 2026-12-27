@@ -28,6 +28,11 @@ export class GestureSense {
 		return performance.now() - this.#lastMovement <= this.#graceMilliseconds;
 	}
 
+	/** Ends the Gesture at once, without its grace period. */
+	stop(): void {
+		this.#lastMovement = Number.NEGATIVE_INFINITY;
+	}
+
 	track(start: Point): Tracker {
 		let at = start;
 		/** Where it was when it last moved far enough to count. */
